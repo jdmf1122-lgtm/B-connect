@@ -43,10 +43,7 @@ const SUPABASE_CASE_COLUMNS = new Set([
   'collisionImpactType', 'roadSurfaceCondition', 'weatherCondition',
   'injuriesCount', 'casualtiesCount', 'isHitAndRun', 'respondingAmbulanceUnit',
   'hospitalTransported', 'dateCreated', 'dateLastUpdated', 'createdBy',
-  'isConfidential', 'isEscalatedToLgu', 'escalatedAt', 'escalationReason',
-  'escalationSmsDelivered', 'escalationSmsBody', 'escalationSmsRecipient',
-  'escalationSmsRecipientPhone', 'escalationElapsedStr', 'lguActionTaken',
-  'lguInterventionNotes', 'lguActionDate', 'lguActionPersonnel'
+  'isConfidential'
 ]);
 
 export default async function handler(req: any, res: any) {

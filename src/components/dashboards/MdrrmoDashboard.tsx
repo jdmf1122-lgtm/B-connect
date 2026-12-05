@@ -8,8 +8,6 @@ import {
   Activity,
   MapPin,
   Check,
-  Timer,
-  AlertOctagon,
   Radio
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -19,7 +17,6 @@ import { useUI } from '../../hooks/useUI';
 import { StatusBadge, PriorityBadge } from '../common/StatusBadge';
 import { formatDateShort } from '../../utils/reportGenerators';
 import { sendAutomatedResponderSMS, startSmsResendInterval } from '../../utils/smsService';
-import { getEscalationConfig, formatElapsedTime } from '../../utils/escalationService';
 import { isConsolidatedCase } from '../../utils/duplicateReportDetector';
 import { ROXAS_BARANGAYS } from '../../types';
 
@@ -31,14 +28,6 @@ export const MdrrmoDashboard: React.FC = () => {
 
   const currentBarangay = currentUser?.barangay;
   const [barangayFilter, setBarangayFilter] = useState<string>('ALL');
-  const [, setTimeTick] = useState(Date.now());
-
-  React.useEffect(() => {
-    const timer = setInterval(() => setTimeTick(Date.now()), 15000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const escalationConfig = getEscalationConfig();
 
   const safeCases = cases || [];
 
@@ -180,12 +169,7 @@ export const MdrrmoDashboard: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {incomingResidentAlerts.slice(0, 4).map((c) => {
-              const elapsed = formatElapsedTime(c.dateReported || c.dateCreated);
-              const remainingMins = Math.max(0, escalationConfig.thresholdMinutes - elapsed.minutes);
-              const isOverdue = elapsed.minutes >= escalationConfig.thresholdMinutes;
-
-              return (
+            {incomingResidentAlerts.slice(0, 4).map((c) => (
                 <div key={c.id} className="bg-paper border border-rule rounded-xl p-3.5 flex flex-col justify-between shadow-xs">
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1">
@@ -207,39 +191,6 @@ export const MdrrmoDashboard: React.FC = () => {
                         Reported by resident: <strong className="text-ink font-semibold">{c.reporterName}</strong>
                       </p>
                     )}
-
-                    {/* Response Timer & Escalation Monitor */}
-                    <div className={`mt-2.5 p-2 rounded-lg border text-xs flex items-center justify-between gap-1.5 ${
-                      c.isEscalatedToLgu
-                        ? 'bg-error/10 border-error/30 text-error font-semibold'
-                        : isOverdue
-                          ? 'bg-error/10 border-error/30 text-error font-semibold'
-                          : remainingMins <= 30
-                            ? 'bg-warning/10 border-warning/30 text-ink font-medium'
-                            : 'bg-paper-2 border-rule text-muted'
-                    }`}>
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <Timer className={`w-3.5 h-3.5 shrink-0 ${c.isEscalatedToLgu || isOverdue ? 'text-error' : 'text-warning'}`} />
-                        <span className="truncate">
-                          {c.isEscalatedToLgu ? (
-                            <span className="inline-flex items-center gap-1.5">
-                              <AlertOctagon className="w-3.5 h-3.5 text-error shrink-0" />
-                              <span>Escalated to LGU ({elapsed.displayStr} elapsed)</span>
-                            </span>
-                          ) : isOverdue ? (
-                            <span className="inline-flex items-center gap-1.5">
-                              <AlertOctagon className="w-3.5 h-3.5 text-error shrink-0" />
-                              <span>Deadline reached ({elapsed.displayStr} elapsed), escalating to LGU</span>
-                            </span>
-                          ) : (
-                            <span>Timer: <strong className="num">{elapsed.displayStr}</strong> (escalates to LGU in {remainingMins >= 60 ? `${Math.floor(remainingMins / 60)}h ${remainingMins % 60}m` : `${remainingMins}m`})</span>
-                          )}
-                        </span>
-                      </div>
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-paper text-muted shrink-0 border border-rule">
-                        Limit: <span className="font-mono text-ink font-medium num">{escalationConfig.thresholdMinutes >= 60 ? `${escalationConfig.thresholdMinutes / 60}h` : `${escalationConfig.thresholdMinutes}m`}</span>
-                      </span>
-                    </div>
                   </div>
 
                   <div className="flex items-center gap-2 mt-3 pt-2 border-t border-rule">
@@ -255,15 +206,14 @@ export const MdrrmoDashboard: React.FC = () => {
                       type="button"
                       onClick={() => markIncidentAsSeenAndResponded(c.id)}
                       className="flex-1 py-1.5 px-3 bg-accent hover:bg-accent/90 active:bg-accent/80 text-accent-ink rounded-lg text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap"
-                      title="Acknowledge incident to halt LGU escalation timer and stop sirens"
+                      title="Acknowledge incident and stop sirens"
                     >
                       <Check className="w-3 h-3" />
                       <span className="whitespace-nowrap">Acknowledge alert</span>
                     </button>
                   </div>
                 </div>
-              );
-            })}
+              ))}
           </div>
         </section>
       )}
@@ -362,12 +312,6 @@ export const MdrrmoDashboard: React.FC = () => {
                   <td className="py-3 px-4 text-ink">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-mono font-semibold num">{c.caseNumber || c.id}</span>
-                      {c.isEscalatedToLgu && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-error/15 text-error border border-error/30" title="Automatically escalated to LGU due to MDRRMO non-response timeout">
-                          <span className="w-1.5 h-1.5 rounded-full bg-error shrink-0" />
-                          <span>LGU escalated</span>
-                        </span>
-                      )}
                     </div>
                   </td>
                   <td className="py-3 px-4">

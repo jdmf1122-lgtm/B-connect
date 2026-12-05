@@ -28,6 +28,9 @@ const supabaseClient = SUPABASE_URL && effectiveKey
     })
   : null;
 
+const isActiveAccount = (u?: { agencyType?: string } | null): boolean =>
+  u?.agencyType === 'MDRRMO' || u?.agencyType === 'RESIDENT';
+
 const FIXED_USERS = [
   {
     id: 'USR-MDRRMO-ROXAS-FIXED',
@@ -40,18 +43,6 @@ const FIXED_USERS = [
     email: 'mdrrmoroxas@gmail.com',
     passcode: 'mdrrmo2026',
     avatarUrl: '/mdrrmo_logo.png'
-  },
-  {
-    id: 'USR-LGU-ROXAS-FIXED',
-    name: 'Municipal Government of Roxas (LGU Admin)',
-    role: 'LGU_ADMINISTRATOR',
-    agencyType: 'LGU',
-    agencyName: 'Municipal Government of Roxas (LGU Admin)',
-    position: 'Municipal Administrator / Executive Desk',
-    badgeOrIdNumber: 'LGU-ROXAS-ADMIN',
-    email: 'lguroxas@gmail.com',
-    passcode: 'lguroxas2026',
-    avatarUrl: '/lgu_logo.png'
   }
 ];
 
@@ -148,6 +139,13 @@ export default async function handler(req: any, res: any) {
       return res.status(404).json({
         success: false,
         message: 'Account not found. Please verify your Email or Name, or register a new account.'
+      });
+    }
+
+    if (!isActiveAccount(matchedUser)) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account type has been retired. Please sign in with a Resident or MDRRMO account.'
       });
     }
 

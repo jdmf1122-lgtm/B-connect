@@ -1,6 +1,6 @@
-# B-CONNECT — Progress Ledger: Phase 3 Fork Reconciliation & Reporting Visibility
+# B-CONNECT — Progress Ledger: Phase 4 LGU Account & Role Removal (WP-15)
 
-Tracking Phase 3 (WP-14) on top of completed Phase 1 (WP-01–WP-08) and Phase 2 (WP-09–WP-13), governed by [SPEC.md](SPEC.md) and [AGENT.md](AGENT.md).
+Tracking Phase 4 (WP-15) on top of completed Phase 1 (WP-01–WP-08), Phase 2 (WP-09–WP-13), and Phase 3 (WP-14), governed by [SPEC.md](SPEC.md) and [AGENT.md](AGENT.md).
 
 ---
 
@@ -25,6 +25,7 @@ Tracking Phase 3 (WP-14) on top of completed Phase 1 (WP-01–WP-08) and Phase 2
 | Priority | ID | Work Package | Status | Target Deliverables | Verification Target |
 | :---: | :---: | :--- | :---: | :--- | :--- |
 | **1** | **WP-14** | **Fork Reconciliation, Reporting Persistence & Dedup Safety**<br>- Merged `fork/main` (`404235a`..`c2ad547`) into `main` with local fixes preserved (`CaseContext` fallback without polling `DELETE`, `useCases` sequential insert/ID sync, `duplicateReportDetector` Tagalog/Taglish + overlap guard, token-aligned `ResidentPortalView` modal, `.gitignore` restored).<br>- SQL fix applied on `chyayvzwsqihedopjqqh`; live Vercel deployment verified against `chyayvzwsqihedopjqqh`. | **COMPLETED** | `supabase_rls_and_columns_fix.sql`<br>`supabase_schema.sql`<br>`src/context/CaseContext.tsx`<br>`src/hooks/useCases.ts`<br>`src/utils/duplicateReportDetector.ts`<br>`src/components/resident/ResidentPortalView.tsx`<br>`.gitignore` | `tsc --noEmit`, `vite build`, dedup assertions, live Vercel/Supabase probe |
+| **2** | **WP-15** | **LGU Account & Role Removal (Resident + MDRRMO Streamline)**<br>- Removed `LGU` and `ADMIN` roles, `lguroxas@gmail.com`, `LguDashboard`, former LGU-only tabs (`TransparencyDashboard`, `StandardReportsView`, `AuditTrailView`, `SystemAdminView`), and MDRRMO-to-LGU auto-escalation (`useEscalationMonitor`, `escalationService`).<br>- Enforced `isActiveAccount` (`MDRRMO` \| `RESIDENT`) across client auth, notification filters, and `/api` handlers while keeping `supabase_schema.sql` nullable columns compatible. | **COMPLETED** | `src/types.ts`<br>`src/data/seedData.ts`<br>`src/context/AuthContext.tsx`<br>`src/hooks/useAuth.ts`<br>`src/hooks/useCases.ts`<br>`src/App.tsx`<br>`api/auth/login.ts`<br>`api/users.ts`<br>`api/cases.ts`<br>`server.ts` | `tsc --noEmit`, `vite build`, WP-15 runtime assertions |
 
 ---
 
@@ -119,3 +120,19 @@ Tracking Phase 3 (WP-14) on top of completed Phase 1 (WP-01–WP-08) and Phase 2
   - [x] Kept `ResidentPortalView.tsx` `showReportSubmittedModal` (`683db38`) and aligned backdrop/badge/button styles with `tokens.css` (`bg-ink/50`, `text-accent`, `border-rule`, `focus-visible:ring-focus`, `role="dialog"`).
   - [x] Restored `.agents/`, `.claude/`, and `skills-lock.json` ignores in `.gitignore`.
   - [x] Verified `npm run lint`, `npm run build`, dedup assertions (`unrelatedScore: 0.27` → `false`, `dupScore: 0.9` → `true`), and live production probes against `https://b-connect-roxas.vercel.app/` (`chyayvzwsqihedopjqqh.supabase.co`, `/api/cases` 200, `/api/users` 200).
+
+---
+
+### WP-15: LGU Account & Role Removal (Resident + MDRRMO Streamline)
+- **Status:** [x] COMPLETED
+- **Tasks**:
+  - [x] Remove `'LGU'`, `'ADMIN'`, `'LGU_OFFICER'`, `'LGU_ADMINISTRATOR'`, `'SYSTEM_ADMIN'`, and `LGU_MUNICIPAL` from `src/types.ts` and add `isActiveAccount` guard.
+  - [x] Remove `lguroxas@gmail.com` (`USR-LGU-ROXAS-FIXED`) from `src/data/seedData.ts`, `src/context/AuthContext.tsx`, `api/auth/login.ts`, `api/users.ts`, and `server.ts`.
+  - [x] Remove `LguDashboard.tsx`, `TransparencyDashboard.tsx`, `StandardReportsView.tsx`, `AuditTrailView.tsx`, and `SystemAdminView.tsx` along with their routes/tabs in `src/App.tsx`, `Sidebar.tsx`, `Header.tsx`, and `MobileBottomNav.tsx`.
+  - [x] Remove MDRRMO-to-LGU auto-escalation completely (`useEscalationMonitor.ts`, `escalationService.ts`, `escalateIncidentToLgu`, `recordLguInterventionAction`, escalation timers/callouts in `MdrrmoDashboard.tsx` and `CaseDetailModal.tsx`).
+  - [x] Clean up `AuthPage.tsx`, `CreateAccountModal.tsx`, `EditAccountModal.tsx`, `NewCaseModal.tsx`, `CreateNotificationModal.tsx`, `StatusBadge.tsx`, `AnnualNarrativeReport.tsx`, `CaseContext.tsx`, `notificationHelpers.ts`, and `duplicateReportDetector.ts` for the two-tier `RESIDENT` + `MDRRMO` model.
+  - [x] Stop API writes to LGU escalation columns in `useCases.ts`, `api/cases.ts`, and `server.ts` while retaining nullable columns in `supabase_schema.sql` for non-destructive compatibility.
+- **Verification Evidence**:
+  - `npm run lint` (`tsc --noEmit`): passed with 0 errors.
+  - `npm run build` (`vite build`): passed cleanly (`1757 modules transformed`, `dist/` built).
+  - Runtime assertions (`npx tsx`): verified `isActiveAccount`, `AGENCIES_LIST` (`['MDRRMO', 'RESIDENT']`), `mdrrmoroxas@gmail.com` login (`200`), `lguroxas@gmail.com` rejection, and `USR-MDRRMO-ROXAS-FIXED` delete protection (`403`).

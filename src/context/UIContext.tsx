@@ -121,9 +121,9 @@ export const UIProvider: React.FC<{ children: ReactNode; currentUser?: User | nu
   const [filterOfficialInvolved, setFilterOfficialInvolved] = useState<'ALL' | 'YES' | 'NO'>('ALL');
   const [filterAgency, setFilterAgency] = useState<string>('ALL');
 
-  // Auto-align filterBarangay to ALL for MDRRMO and LGU so all cases are visible
+  // Auto-align filterBarangay to ALL for MDRRMO so all cases are visible
   useEffect(() => {
-    if (currentUser?.agencyType === 'MDRRMO' || currentUser?.agencyType === 'LGU' || currentUser?.agencyType === 'ADMIN') {
+    if (currentUser?.agencyType === 'MDRRMO') {
       setFilterBarangay('ALL');
     }
   }, [currentUser]);

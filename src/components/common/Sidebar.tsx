@@ -5,18 +5,13 @@ import {
   Clock,
   ArrowRightLeft,
   FileCheck2,
-  Eye,
   BookOpenCheck,
   FilePieChart,
-  Layers,
-  History,
-  Settings,
   Building2,
   Shield,
   ShieldAlert,
   Landmark,
   CheckCircle2,
-  AlertCircle,
   UserPlus,
   Compass,
   Share2,
@@ -35,11 +30,8 @@ export const Sidebar: React.FC = () => {
   const { activeTab, setActiveTab, isMobileMenuOpen, setIsMobileMenuOpen } = useUI();
 
   const safeCases = cases || [];
-  const officialComplaintsCount = safeCases.filter((c) => c.isInvolvingOfficial).length;
 
   const isMdrrmo = currentUser.agencyType === 'MDRRMO';
-  const isLgu = currentUser.agencyType === 'LGU';
-  const isAdmin = currentUser.agencyType === 'ADMIN';
   const isResident = currentUser.agencyType === 'RESIDENT' || currentUser.role === 'RESIDENT';
 
   // Close mobile drawer on Escape key
@@ -136,107 +128,7 @@ export const Sidebar: React.FC = () => {
       ];
     }
 
-    // 2. MUNICIPAL LGU VIEW (Executive Oversight, Action Queues, Governance)
-    if (isLgu) {
-      const isLguAdmin = currentUser.role === 'LGU_ADMINISTRATOR';
-
-      return [
-        {
-          id: 'dashboard',
-          label: isLguAdmin ? 'LGU Executive Dashboard' : 'LGU Department Dashboard',
-          subtitle: isLguAdmin ? 'Municipal Executive Oversight' : 'Department Action Queue',
-          icon: <LayoutDashboard className="w-4 h-4" />
-        },
-        {
-          id: 'transparency',
-          label: 'Transparency & Oversight',
-          subtitle: 'Municipal Performance KPIs',
-          icon: <Eye className="w-4 h-4" />
-        },
-        {
-          type: 'header',
-          label: 'Governance & statistical reports'
-        },
-        {
-          id: 'annual_narrative',
-          label: 'Case Narrative',
-          subtitle: 'Summaries & Outcomes',
-          icon: <BookOpenCheck className="w-4 h-4" />
-        },
-        {
-          id: 'standard_reports',
-          label: 'Standard Governance Reports',
-          subtitle: 'Comprehensive LGU Reports',
-          icon: <Layers className="w-4 h-4" />
-        },
-        {
-          type: 'header',
-          label: 'System & integrity'
-        },
-        {
-          id: 'audit_trail',
-          label: 'Audit Trail & Immutable Logs',
-          subtitle: 'Security & Access Trail',
-          icon: <History className="w-4 h-4" />
-        },
-        ...(isLguAdmin ? [
-          {
-            id: 'admin',
-            label: 'System Admin & Setup',
-            subtitle: 'Escalation Policy & Settings',
-            icon: <Settings className="w-4 h-4" />
-          }
-        ] : [])
-      ];
-    }
-
-    // 3. MASTER SYSTEM ADMIN (Master Node Control, Accounts, Audits)
-    return [
-      {
-        id: 'dashboard',
-        label: 'Master System Dashboard',
-        subtitle: 'Master Node Control',
-        icon: <LayoutDashboard className="w-4 h-4" />
-      },
-      {
-        id: 'transparency',
-        label: 'Transparency & Oversight',
-        subtitle: 'Municipal Performance KPIs',
-        icon: <Eye className="w-4 h-4" />
-      },
-      {
-        type: 'header',
-        label: 'Governance & statistical reports'
-      },
-      {
-        id: 'annual_narrative',
-        label: 'Case Narrative',
-        subtitle: 'Summaries & Outcomes',
-        icon: <BookOpenCheck className="w-4 h-4" />
-      },
-      {
-        id: 'standard_reports',
-        label: 'Standard Governance Reports',
-        subtitle: 'Comprehensive LGU Reports',
-        icon: <Layers className="w-4 h-4" />
-      },
-      {
-        type: 'header',
-        label: 'System & integrity'
-      },
-      {
-        id: 'audit_trail',
-        label: 'Audit Trail & Immutable Logs',
-        subtitle: 'Security & Access Trail',
-        icon: <History className="w-4 h-4" />
-      },
-      {
-        id: 'admin',
-        label: 'System Admin & Setup',
-        subtitle: 'Accounts & Configuration',
-        icon: <Settings className="w-4 h-4" />
-      }
-    ];
+    return [];
   };
 
   const navItems = getNavItems();
@@ -256,16 +148,12 @@ export const Sidebar: React.FC = () => {
               src={
                 currentUser.agencyType === 'MDRRMO'
                   ? '/mdrrmo_logo.png'
-                  : currentUser.agencyType === 'LGU'
-                    ? '/lgu_logo.png'
-                    : '/bconnect_logo_transparent.png'
+                  : '/bconnect_logo_transparent.png'
               }
               alt={
                 currentUser.agencyType === 'MDRRMO'
                   ? 'MDRRMO Logo'
-                  : currentUser.agencyType === 'LGU'
-                    ? 'LGU Roxas Seal'
-                    : 'B-CONNECT Logo'
+                  : 'B-CONNECT Logo'
               }
               className="w-full h-full object-contain rounded-sm"
             />
@@ -274,16 +162,12 @@ export const Sidebar: React.FC = () => {
             <h1 className="font-bold text-sm text-ink leading-tight">
               {currentUser.agencyType === 'MDRRMO'
                 ? 'MDRRMO Roxas'
-                : currentUser.agencyType === 'LGU'
-                  ? 'LGU Roxas'
-                  : 'B-CONNECT'}
+                : 'B-CONNECT'}
             </h1>
             <span className="text-xs text-muted block font-medium">
               {currentUser.agencyType === 'MDRRMO'
                 ? 'Disaster risk & rescue'
-                : currentUser.agencyType === 'LGU'
-                  ? 'Municipal government'
-                  : 'Roxas, Oriental Mindoro'}
+                : 'Roxas, Oriental Mindoro'}
             </span>
           </div>
         </div>
@@ -312,15 +196,9 @@ export const Sidebar: React.FC = () => {
                 alt="MDRRMO Seal"
                 className="w-6 h-6 rounded-md object-contain bg-paper p-0.5 border border-rule"
               />
-            ) : currentUser.agencyType === 'LGU' ? (
-              <img
-                src="/lgu_logo.png"
-                alt="LGU Roxas Seal"
-                className="w-6 h-6 rounded-md object-contain bg-paper p-0.5 border border-rule"
-              />
             ) : (
               <div className="w-6 h-6 rounded-md bg-paper border border-rule flex items-center justify-center text-ink">
-                {currentUser.agencyType === 'ADMIN' ? <Settings className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
+                <UserPlus className="w-3.5 h-3.5" />
               </div>
             )}
           </div>
@@ -404,21 +282,6 @@ export const Sidebar: React.FC = () => {
           );
         })}
       </div>
-
-      {/* Official Inquiries Quick Indicator (Shown only to Oversight agencies: LGU, ADMIN) */}
-      {(isLgu || isAdmin) && officialComplaintsCount > 0 && (
-        <div className="px-3 pb-2">
-          <div className="p-2.5 bg-paper-2 border border-rule rounded-md text-xs">
-            <div className="flex items-center space-x-1.5 text-error font-semibold text-xs">
-              <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 text-error" />
-              <span>Official complaints radar</span>
-            </div>
-            <p className="text-xs text-muted mt-1 leading-snug">
-              {officialComplaintsCount} active complaint{officialComplaintsCount > 1 ? 's' : ''} involving local officials under oversight.
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* Sidebar Bottom Log Out Button */}
       <div className="p-3 border-t border-rule flex-shrink-0">

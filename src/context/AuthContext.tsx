@@ -1,5 +1,5 @@
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
-import { User, ROXAS_BARANGAYS } from '../types';
+import { User, ROXAS_BARANGAYS, isActiveAccount } from '../types';
 import { supabase } from '../utils/supabaseClient';
 import { SEED_USERS } from '../data/seedData';
 
@@ -48,11 +48,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (savedUserStr) {
       try {
         const parsed = JSON.parse(savedUserStr);
-        if (parsed?.id) {
-          if (!parsed.avatarUrl) {
-            if (parsed.agencyType === 'MDRRMO') parsed.avatarUrl = '/mdrrmo_logo.png';
-            else if (parsed.agencyType === 'LGU') parsed.avatarUrl = '/lgu_logo.png';
-          }
+        if (parsed?.id && isActiveAccount(parsed)) {
+          if (!parsed.avatarUrl && parsed.agencyType === 'MDRRMO') parsed.avatarUrl = '/mdrrmo_logo.png';
           return parsed;
         }
       } catch (e) { }
@@ -69,12 +66,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const parsed = JSON.parse(savedUsersStr);
         if (Array.isArray(parsed) && parsed.length > 0) {
           parsed.forEach((u: User) => {
-            if (u?.email) {
+            if (u?.email && isActiveAccount(u)) {
               const emailKey = u.email.toLowerCase();
               userMap.set(emailKey, {
                 ...(userMap.get(emailKey) || {}),
                 ...u,
-                avatarUrl: u.avatarUrl || (u.agencyType === 'MDRRMO' ? '/mdrrmo_logo.png' : u.agencyType === 'LGU' ? '/lgu_logo.png' : undefined)
+                avatarUrl: u.avatarUrl || (u.agencyType === 'MDRRMO' ? '/mdrrmo_logo.png' : undefined)
               });
             }
           });
@@ -91,9 +88,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         vault['mdrrmoroxas'] = 'mdrrmo2026';
         changed = true;
       }
-      if (!vault['lguroxas@gmail.com']) {
-        vault['lguroxas@gmail.com'] = 'lguroxas2026';
-        vault['lguroxas'] = 'lguroxas2026';
+      if (vault['lguroxas@gmail.com'] || vault['lguroxas']) {
+        delete vault['lguroxas@gmail.com'];
+        delete vault['lguroxas'];
         changed = true;
       }
       if (changed) {
@@ -160,12 +157,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         } catch {}
       }
 
-      if (profile) {
+      if (profile && isActiveAccount(profile)) {
         const profileUser = profile as User;
         const meta = authUser.user_metadata || {};
         if (!profileUser.avatarUrl) {
           if (profileUser.agencyType === 'MDRRMO') profileUser.avatarUrl = '/mdrrmo_logo.png';
-          else if (profileUser.agencyType === 'LGU') profileUser.avatarUrl = '/lgu_logo.png';
           else profileUser.avatarUrl = meta.avatar_url || meta.picture || '/bconnect_logo_transparent.png';
         }
         if (!profileUser.barangay && profileUser.role === 'RESIDENT') {
@@ -196,11 +192,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           if (savedAuth === 'true' && savedUserStr) {
             try {
               const parsed = JSON.parse(savedUserStr);
-              if (parsed?.id) {
-                if (!parsed.avatarUrl) {
-                  if (parsed.agencyType === 'MDRRMO') parsed.avatarUrl = '/mdrrmo_logo.png';
-                  else if (parsed.agencyType === 'LGU') parsed.avatarUrl = '/lgu_logo.png';
-                }
+              if (parsed?.id && isActiveAccount(parsed)) {
+                if (!parsed.avatarUrl && parsed.agencyType === 'MDRRMO') parsed.avatarUrl = '/mdrrmo_logo.png';
                 setCurrentUserState(parsed);
                 setIsAuthenticated(true);
               }
@@ -243,7 +236,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             const cached = JSON.parse(cachedUsersStr);
             if (Array.isArray(cached)) {
               cached.forEach((u: any) => {
-                if (u?.email) {
+                if (u?.email && isActiveAccount(u)) {
                   const existing = userMap.get(u.email.toLowerCase());
                   userMap.set(u.email.toLowerCase(), { ...existing, ...u });
                 }
@@ -255,7 +248,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         // 3. Add remote dbUsers from Supabase
         if (dbUsers && Array.isArray(dbUsers) && dbUsers.length > 0) {
           dbUsers.forEach((u: any) => {
-            if (u?.email) {
+            if (u?.email && isActiveAccount(u)) {
               const existing = userMap.get(u.email.toLowerCase());
               userMap.set(u.email.toLowerCase(), { ...existing, ...u });
             }

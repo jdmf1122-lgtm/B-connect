@@ -28,10 +28,11 @@ const supabaseClient = SUPABASE_URL && effectiveKey
     })
   : null;
 
+const isActiveAccount = (u?: { agencyType?: string } | null): boolean =>
+  u?.agencyType === 'MDRRMO' || u?.agencyType === 'RESIDENT';
+
 const PROTECTED_USER_IDS = new Set([
-  'USR-MDRRMO-ROXAS-FIXED',
-  'USR-LGU-ROXAS-FIXED',
-  'USR-ADMIN-ROXAS-FIXED'
+  'USR-MDRRMO-ROXAS-FIXED'
 ]);
 
 export default async function handler(req: any, res: any) {
@@ -53,7 +54,7 @@ export default async function handler(req: any, res: any) {
         .select('*')
         .order('created_at', { ascending: false });
       if (error) return res.status(500).json({ success: false, message: error.message });
-      return res.status(200).json({ success: true, users: data || [] });
+      return res.status(200).json({ success: true, users: (data || []).filter(isActiveAccount) });
     }
 
     if (req.method === 'DELETE') {

@@ -249,7 +249,7 @@ export const EmergencyAccidentAlarmModal: React.FC = () => {
         relatedCase.id,
         '🚨 Incident Marked as Seen & Responded by MDRRMO',
         `MDRRMO Officer ${currentUser.name} (${currentUser.position}) acknowledged and marked the emergency alert as 'Seen / Responded'. Automated SMS interval notifications halted. Emergency Rescue & Ambulance Units deployed to ${relatedCase.specificLocation || 'incident site'}.`,
-        'LGU Action'
+        'Status Update'
       );
     }
 

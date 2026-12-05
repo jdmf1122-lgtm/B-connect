@@ -10,13 +10,11 @@ import {
   Printer, 
   Paperclip, 
   AlertCircle, 
-  Landmark, 
   Trash2, 
   MapPin, 
   User, 
   Car, 
   Activity,
-  AlertOctagon,
   Sparkles
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -28,7 +26,7 @@ import { isConsolidatedCase } from '../../utils/duplicateReportDetector';
 
 export const CaseDetailModal: React.FC = () => {
   const { currentUser } = useAuth();
-  const { selectedCase, setSelectedCaseId, updateCaseStatus, recordLguInterventionAction, deleteCase } = useCases();
+  const { selectedCase, setSelectedCaseId, updateCaseStatus, deleteCase } = useCases();
 
   
   // Status modal state
@@ -36,19 +34,6 @@ export const CaseDetailModal: React.FC = () => {
   const [selectedNewStatus, setSelectedNewStatus] = useState<CaseStatus>('Unresolved');
   const [statusChangeReason, setStatusChangeReason] = useState('');
   const [statusChangeRemarks, setStatusChangeRemarks] = useState('');
-
-  // LGU Escalation Intervention state
-  const [lguActionType, setLguActionType] = useState<'Under Review' | 'MDRRMO Mobilized' | 'Municipal Team Dispatched' | 'Resolved by LGU' | 'Dismissed'>('MDRRMO Mobilized');
-  const [lguDirectiveNotes, setLguDirectiveNotes] = useState('');
-  const [isLguActionSubmitted, setIsLguActionSubmitted] = useState(false);
-
-  const handleLguInterventionSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedCase) return;
-    recordLguInterventionAction(selectedCase.id, lguActionType, lguDirectiveNotes);
-    setIsLguActionSubmitted(true);
-    setTimeout(() => setIsLguActionSubmitted(false), 3000);
-  };
 
   if (!selectedCase) return null;
 
@@ -245,128 +230,6 @@ export const CaseDetailModal: React.FC = () => {
                   <p className="text-xs text-muted leading-relaxed">
                     The system detected multiple reports for this incident with slight variations in details. Duplicate submissions were automatically removed and all information, photos, and records were merged into this single official dossier to prevent confusion and duplicate dispatch by MDRRMO and the Barangay.
                   </p>
-                </div>
-              )}
-
-              {/* MDRRMO-to-LGU Automatic Escalation Callout & LGU Intervention Desk */}
-              {selectedCase.isEscalatedToLgu && (
-                <div id="case-escalated-lgu-callout" className="bg-paper-2 border-2 border-error rounded-xl p-4 sm:p-5 space-y-4 shadow-xs">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2 text-error font-bold text-sm">
-                      <AlertOctagon className="w-4 h-4 text-error shrink-0" />
-                      <span>Escalated to LGU: MDRRMO non-response timeout exceeded</span>
-                    </div>
-                    <span className="px-2.5 py-0.5 bg-error/15 border border-error/30 text-error text-[10px] font-semibold rounded-full">
-                      Urgent action required
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-ink leading-relaxed">
-                    This emergency report was automatically escalated to the <strong>LGU Executive Office</strong> because the MDRRMO did not acknowledge, respond to, or update the incident within the statutory response threshold (<strong>{selectedCase.escalationElapsedStr || 'Over 2 hours'}</strong>).
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-paper p-3.5 rounded-lg border border-rule text-xs">
-                    <div>
-                      <span className="text-muted block">Date and time escalated:</span>
-                      <strong className="text-ink font-semibold num">{formatDate(selectedCase.escalatedAt)}</strong>
-                    </div>
-                    <div>
-                      <span className="text-muted block">Time elapsed without MDRRMO:</span>
-                      <strong className="text-error font-mono font-semibold num">{selectedCase.escalationElapsedStr || '2+ Hours'}</strong>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <span className="text-muted block">Designated LGU SMS dispatch status:</span>
-                      <span className="font-semibold text-accent flex items-center gap-1 mt-0.5">
-                        <CheckCircle className="w-3.5 h-3.5 text-accent shrink-0" />
-                        <span>SMS notification delivered to {selectedCase.escalationSmsRecipient || 'LGU Officials'} ({selectedCase.escalationSmsRecipientPhone || 'Designated Phone'})</span>
-                      </span>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <span className="text-muted block">Recommended action:</span>
-                      <span className="font-semibold text-error">LGU intervention and review required</span>
-                    </div>
-                  </div>
-
-                  {/* If LGU directive has already been recorded */}
-                  {selectedCase.lguActionTaken && (
-                    <div className="bg-paper border border-rule rounded-lg p-3 text-xs text-ink space-y-1">
-                      <div className="font-semibold flex items-center gap-1.5 text-accent">
-                        <CheckCircle className="w-4 h-4 text-accent" />
-                        <span>Recorded LGU directive: {selectedCase.lguActionTaken}</span>
-                      </div>
-                      {selectedCase.lguInterventionNotes && (
-                        <p className="text-xs text-muted leading-relaxed italic bg-paper-2 p-2 rounded border border-rule">
-                          "{selectedCase.lguInterventionNotes}"
-                        </p>
-                      )}
-                      <div className="text-[11px] text-muted pt-1 border-t border-rule flex justify-between">
-                        <span>Issued by: <strong className="text-ink">{selectedCase.lguActionPersonnel || 'LGU Authorized Personnel'}</strong></span>
-                        <span className="num">Date: {formatDate(selectedCase.lguActionDate)}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* LGU Executive Intervention Action Desk (Authorized for LGU Personnel) */}
-                  {(currentUser?.agencyType === 'LGU' || currentUser?.role === 'LGU_ADMINISTRATOR' || currentUser?.role === 'LGU_OFFICER') && (
-                    <form onSubmit={handleLguInterventionSubmit} className="bg-paper p-4 rounded-xl border border-accent space-y-3 shadow-xs">
-                      <div className="flex items-center justify-between border-b border-rule pb-2">
-                        <h4 className="font-semibold text-xs text-ink flex items-center gap-1.5">
-                          <Landmark className="w-4 h-4 text-accent" />
-                          <span>LGU executive intervention and decision desk</span>
-                        </h4>
-                        <span className="text-[10px] font-semibold text-accent bg-paper-2 px-2 py-0.5 rounded border border-rule">
-                          Authorized action
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted leading-relaxed">
-                        The system has notified the LGU of this unresolved emergency. As authorized LGU personnel, determine and issue the appropriate official response below:
-                      </p>
-
-                      <div>
-                        <label className="text-xs font-semibold text-ink block mb-1">Select LGU action to take *</label>
-                        <select
-                          value={lguActionType}
-                          onChange={(e) => setLguActionType(e.target.value as 'Under Review' | 'MDRRMO Mobilized' | 'Municipal Team Dispatched' | 'Resolved by LGU' | 'Dismissed')}
-                          className="w-full p-2.5 text-xs bg-paper-2 hover:bg-paper-3 rounded-lg border border-rule font-medium text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden cursor-pointer disabled:opacity-50"
-                        >
-                          <option value="MDRRMO Mobilized">Direct MDRRMO immediate mobilization and rescue</option>
-                          <option value="Municipal Team Dispatched">Dispatch municipal response, traffic, or health team</option>
-                          <option value="Under Review">Mark under formal LGU executive review and investigation</option>
-                          <option value="Resolved by LGU">Resolve and conclude under municipal LGU directives</option>
-                          <option value="Dismissed">Inquire and conclude (no further municipal action required)</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-semibold text-ink block mb-1">Official LGU directive or intervention notes *</label>
-                        <textarea
-                          required
-                          rows={2}
-                          value={lguDirectiveNotes}
-                          onChange={(e) => setLguDirectiveNotes(e.target.value)}
-                          placeholder="State the formal directive, orders given to MDRRMO or municipal responders, or terms of LGU intervention..."
-                          className="w-full p-2.5 text-xs bg-paper-2 hover:bg-paper-3 rounded-lg border border-rule text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden disabled:opacity-50"
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between pt-1">
-                        {isLguActionSubmitted ? (
-                          <span className="text-xs font-semibold text-accent flex items-center gap-1">
-                            <CheckCircle className="w-4 h-4 text-accent" />
-                            <span>Official directive recorded and audit logged</span>
-                          </span>
-                        ) : <span className="text-[10px] text-muted">Action will be logged in system audit trail</span>}
-
-                        <button
-                          type="submit"
-                          className="px-4 py-2 bg-accent hover:bg-accent/90 active:bg-accent/80 text-accent-ink rounded-lg text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden disabled:opacity-50 whitespace-nowrap"
-                        >
-                          <CheckCircle className="w-4 h-4" />
-                          <span className="whitespace-nowrap">Submit LGU action</span>
-                        </button>
-                      </div>
-                    </form>
-                  )}
                 </div>
               )}
 

@@ -40,10 +40,11 @@ const supabaseAdmin = SUPABASE_URL && effectiveKey
     })
   : null;
 
+const isActiveAccount = (u?: { agencyType?: string } | null): boolean =>
+  u?.agencyType === 'MDRRMO' || u?.agencyType === 'RESIDENT';
+
 const PROTECTED_USER_IDS = new Set([
-  'USR-MDRRMO-ROXAS-FIXED',
-  'USR-LGU-ROXAS-FIXED',
-  'USR-ADMIN-ROXAS-FIXED'
+  'USR-MDRRMO-ROXAS-FIXED'
 ]);
 
 app.use(cors({
@@ -84,7 +85,7 @@ app.get('/api/users', async (req, res) => {
         .select('*')
         .order('created_at', { ascending: false });
       if (error) return res.status(500).json({ success: false, message: error.message });
-      return res.json({ success: true, users: data || [] });
+      return res.json({ success: true, users: (data || []).filter(isActiveAccount) });
     }
     return res.json({ success: true, users: [] });
   } catch (err: any) {
@@ -168,6 +169,13 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(404).json({
         success: false,
         message: 'Account not found. Please verify your Email or Badge ID, or register a new account.'
+      });
+    }
+
+    if (!isActiveAccount(matchedUser)) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account type has been retired. Please sign in with a Resident or MDRRMO account.'
       });
     }
 
@@ -321,10 +329,7 @@ const SUPABASE_CASE_COLUMNS = new Set([
   'collisionImpactType', 'roadSurfaceCondition', 'weatherCondition',
   'injuriesCount', 'casualtiesCount', 'isHitAndRun', 'respondingAmbulanceUnit',
   'hospitalTransported', 'dateCreated', 'dateLastUpdated', 'createdBy',
-  'isConfidential', 'isEscalatedToLgu', 'escalatedAt', 'escalationReason',
-  'escalationSmsDelivered', 'escalationSmsBody', 'escalationSmsRecipient',
-  'escalationSmsRecipientPhone', 'escalationElapsedStr', 'lguActionTaken',
-  'lguInterventionNotes', 'lguActionDate', 'lguActionPersonnel'
+  'isConfidential'
 ]);
 
 // Case Fetching, Creation & Deletion Endpoints (Admin Service Role bypasses RLS)

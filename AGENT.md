@@ -10,19 +10,17 @@ Read [SPEC.md](SPEC.md), [PROGRESS.md](PROGRESS.md), and [DESIGN.md](DESIGN.md) 
 
 **B-CONNECT** is the integrated emergency incident reporting, dispatch, and municipal oversight platform for the **Municipality of Roxas, Oriental Mindoro**, covering all 20 Barangays.
 
-The system connects four official user roles:
+The system connects two official user tiers:
 1. **Resident Citizens (`RESIDENT`)**: File verified vehicular crash, accident, and community incident reports with photo uploads, and track real-time docket milestones in *My Reports*.
-2. **MDRRMO (`MDRRMO_ADMIN` / `MDRRMO`)**: Municipal Disaster Risk Reduction & Management Office operating the real-time emergency dispatch queue, siren alarms, triage, and geospatial graph analytics.
-3. **LGU Executive (`LGU_ADMINISTRATOR` / `LGU`)**: Municipal Administrator and Mayor's Executive Staff monitoring statutory escalation timeouts, issuing executive directives, and tracking DILG transparency metrics.
-4. **System Administrator (`ADMIN`)**: Municipal IT and Node Administrator configuring escalation timeout policies, carrier SMS dispatch templates, and managing system audit trails.
+2. **MDRRMO (`MDRRMO_ADMIN` / `MDRRMO_OFFICER`)**: Municipal Disaster Risk Reduction & Management Office operating the real-time emergency dispatch queue, siren alarms, triage, geospatial graph analytics, and incident narrative reports.
 
 ---
 
-## Active Phase: Phase 3 — Fork Reconciliation, Reporting Persistence & Dedup Safety (WP-14)
+## Active Phase: Phase 4 — LGU Account & Role Removal (WP-15)
 
-Phase 1 (WP-01 to WP-08) and Phase 2 (WP-09 to WP-13) are complete and verified (`tsc --noEmit` 0 errors, clean `vite build`).
+Phase 1 (WP-01 to WP-08), Phase 2 (WP-09 to WP-13), and Phase 3 (WP-14) are complete and verified (`tsc --noEmit` 0 errors, clean `vite build`).
 
-The active phase reconciles `jdmf1122-lgtm/barangay` (`fork/main`) into `main` once `lgtm` stops pushing commits, fixes report persistence/visibility against Supabase `chyayvzwsqihedopjqqh`, and prevents false-positive deduplication or destructive polling deletes ([WP-14](SPEC.md)).
+Phase 4 removes the retired `LGU` and `ADMIN` roles, LGU dashboard/tabs, `lguroxas@gmail.com` fixed credentials, and MDRRMO-to-LGU auto-escalation while keeping `supabase_schema.sql` non-destructively compatible ([WP-15](SPEC.md)).
 
 ---
 
@@ -43,7 +41,7 @@ The active phase reconciles `jdmf1122-lgtm/barangay` (`fork/main`) into `main` o
   - **Tabular Figures**: Every numeric statistic, case docket number, timestamp, and countdown must use `font-variant-numeric: tabular-nums` or `num` utility.
 - **System & Domain Invariants**:
   - **Preserve Wiring & State**: Never drop or alter form handlers, context hooks (`useCases`, `useAuth`, `useUI`, `useNotifications`), Supabase realtime subscriptions, or Leaflet map layers.
-  - **Official Fixed Credentials**: Maintain fixed credential availability (`mdrrmoroxas@gmail.com` / `mdrrmo2026`, `lguroxas@gmail.com` / `lguroxas2026`) and instant demo persona access.
+  - **Official Fixed Credentials**: Maintain fixed credential availability (`mdrrmoroxas@gmail.com` / `mdrrmo2026`) and instant resident registration/OAuth access.
   - **Dual-Mode Offline Fallback**: Always maintain offline/demo state fallbacks so evaluators and municipal personnel can operate without live backend dependencies.
 - **Submission-Time Deduplication Only**: Never delete rows from Supabase inside `CaseContext` polling (`fetchData`); deduplicate only at submission time with strict content/location overlap checks.
 - **No Parallel Insert Races**: Keep `createCase` sequential (`supabase` → `23505` retry → `/api/cases` fallback) and reconcile any server-assigned case ID back into state.

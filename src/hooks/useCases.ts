@@ -6,12 +6,6 @@ import { supabase } from '../utils/supabaseClient';
 import { Case, CaseStatus, TimelineEvent, AgencyType, UserRole, ROXAS_BARANGAYS } from '../types';
 import { sendAutomatedResponderSMS, startSmsResendInterval, stopSmsResendInterval } from '../utils/smsService';
 import {
-  getEscalationConfig,
-  sendLguEscalationSms,
-  formatElapsedTime,
-  isCaseEligibleForEscalation
-} from '../utils/escalationService';
-import {
   findDuplicateInCases,
   mergeDuplicateIntoPrimary,
   isConsolidatedCase
@@ -32,10 +26,7 @@ export const SUPABASE_CASE_COLUMNS = new Set([
   'collisionImpactType', 'roadSurfaceCondition', 'weatherCondition',
   'injuriesCount', 'casualtiesCount', 'isHitAndRun', 'respondingAmbulanceUnit',
   'hospitalTransported', 'dateCreated', 'dateLastUpdated', 'createdBy',
-  'isConfidential', 'isEscalatedToLgu', 'escalatedAt', 'escalationReason',
-  'escalationSmsDelivered', 'escalationSmsBody', 'escalationSmsRecipient',
-  'escalationSmsRecipientPhone', 'escalationElapsedStr', 'lguActionTaken',
-  'lguInterventionNotes', 'lguActionDate', 'lguActionPersonnel'
+  'isConfidential'
 ]);
 
 export const useCases = () => {
@@ -64,7 +55,7 @@ export const useCases = () => {
       previousValue,
       newValue,
       details: details || `User ${currentUser.name} executed ${action}`,
-      ipAddress: '192.168.1.104 (LGU-Secure-VPN)'
+      ipAddress: '192.168.1.104 (MDRRMO-Secure-VPN)'
     };
     setAuditLogs((prev) => [newLog, ...prev]);
     supabase.from('audit_logs').insert(newLog).then(({ error }) => { if (error) console.error(error) });
@@ -128,8 +119,8 @@ export const useCases = () => {
 
   const createCase = (data: Partial<Case>): string => {
     // Enforcement: Only verified resident citizens can submit incident reports
-    if (currentUser?.agencyType === 'LGU' || currentUser?.agencyType === 'MDRRMO') {
-      console.warn('[Access Control] Unauthorized: LGU and MDRRMO accounts cannot submit incident reports. Only residents are permitted.');
+    if (currentUser?.agencyType === 'MDRRMO') {
+      console.warn('[Access Control] Unauthorized: MDRRMO accounts cannot submit incident reports. Only residents are permitted.');
       return '';
     }
 
@@ -178,7 +169,7 @@ export const useCases = () => {
           isDeduplicated: true,
           targetBarangay: consolidatedCase.barangay,
           targetUserId: currentUser.id,
-          targetAgencyTypes: ['RESIDENT', 'MDRRMO', 'ADMIN']
+          targetAgencyTypes: ['RESIDENT', 'MDRRMO']
         }
       );
 
@@ -444,7 +435,7 @@ export const useCases = () => {
           `New Incident Docketed: #${caseId}`,
           `${currentUser.agencyName} registered Case #${caseId}: "${newCaseItem.title}"`,
           'system', caseId, currentUser.agencyName, newCaseItem.priority === 'Urgent' ? 'urgent' : 'normal',
-          { targetAgencyTypes: currentUser.agencyType === 'MDRRMO' ? ['MDRRMO', 'ADMIN'] : ['ADMIN', currentUser.agencyType], targetBarangay: newCaseItem.barangay }
+          { targetAgencyTypes: ['MDRRMO', currentUser.agencyType], targetBarangay: newCaseItem.barangay }
         );
       }
     }
@@ -518,9 +509,7 @@ export const useCases = () => {
       'normal',
       {
         targetBarangay: targetCase?.barangay,
-        targetAgencyTypes: targetCase?.category === 'Vehicular Accident'
-          ? ['RESIDENT', 'MDRRMO']
-          : ['RESIDENT', 'LGU']
+        targetAgencyTypes: ['RESIDENT', 'MDRRMO']
       }
     );
   };
@@ -716,7 +705,7 @@ export const useCases = () => {
       caseId,
       title: eventTitle,
       description: eventDescription,
-      stage: 'LGU Action',
+      stage: 'Status Update',
       actorName: currentUser.name,
       actorRole: currentUser.position,
       actorAgency: currentUser.agencyName,
@@ -767,234 +756,6 @@ export const useCases = () => {
     );
   };
 
-  const escalateIncidentToLgu = async (
-    caseId: string,
-    elapsedStrOverride?: string,
-    customReason?: string,
-    fallbackCase?: Partial<Case>
-  ) => {
-    let targetCase = (cases || []).find((c) => c.id === caseId);
-    if (!targetCase && fallbackCase) {
-      targetCase = {
-        id: caseId,
-        caseNumber: caseId,
-        title: 'Emergency Incident',
-        category: 'Accident Incident',
-        status: 'Pending',
-        priority: 'Urgent',
-        dateReported: new Date().toISOString(),
-        dateCreated: new Date().toISOString(),
-        barangay: 'San Aquilino',
-        specificLocation: 'Morente Ave. cor. Nautical Highway',
-        ...fallbackCase
-      } as Case;
-    }
-    if (!targetCase) return;
-
-    // Halt any pending MDRRMO sirens/SMS resends
-    stopSmsResendInterval(caseId);
-
-    const config = getEscalationConfig();
-    const dateStr = targetCase.dateReported || targetCase.dateCreated || new Date().toISOString();
-    const elapsed = formatElapsedTime(dateStr);
-    const elapsedDisplay = elapsedStrOverride || elapsed.displayStr;
-
-    // Send LGU Escalation SMS
-    const smsResult = await sendLguEscalationSms(targetCase, elapsedDisplay, config);
-
-    const now = new Date().toISOString();
-    const eventTitle = '🚨 Emergency Case Escalated to LGU';
-    const eventDescription = customReason ||
-      `Statutory Escalation Triggered: MDRRMO did not respond or acknowledge the emergency within the required response threshold (${elapsedDisplay}). Automated emergency escalation SMS successfully delivered to ${config.designatedLguName} (${config.designatedLguPhone}). Recommended Action: LGU intervention/review required.`;
-
-    const newEvent: TimelineEvent = {
-      id: `TL-ESC-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      caseId,
-      title: eventTitle,
-      description: eventDescription,
-      stage: 'LGU Action',
-      actorName: 'B-CONNECT Auto-Escalation Engine',
-      actorRole: 'System Daemon',
-      actorAgency: 'LGU Municipal Executive Office',
-      timestamp: now
-    };
-
-    let updatedCaseRef: Case | null = null;
-
-    setCases((prev) => {
-      const exists = prev.some((c) => c.id === caseId);
-      const baseCase = exists ? prev.find((c) => c.id === caseId)! : targetCase;
-      const updatedCase: Case = {
-        ...baseCase,
-        isEscalatedToLgu: true,
-        escalatedAt: now,
-        escalationReason: eventDescription,
-        escalationSmsDelivered: smsResult.success,
-        escalationSmsBody: smsResult.smsBody,
-        escalationSmsRecipient: config.designatedLguName,
-        escalationSmsRecipientPhone: config.designatedLguPhone,
-        escalationElapsedStr: elapsedDisplay,
-        currentHandlingAgency: 'LGU Executive Office',
-        status: 'Escalated to LGU' as any,
-        timeline: [...(baseCase.timeline || []), newEvent],
-        dateLastUpdated: now
-      };
-      updatedCaseRef = updatedCase;
-
-      if (!exists) {
-        return [updatedCase, ...prev];
-      }
-      return prev.map((c) => (c.id === caseId ? updatedCase : c));
-    });
-
-    // Persist to Supabase cases table & proxy
-    persistCaseUpdate(caseId, {
-      isEscalatedToLgu: true,
-      escalatedAt: now,
-      escalationReason: eventDescription,
-      escalationSmsDelivered: smsResult.success,
-      escalationSmsBody: smsResult.smsBody,
-      escalationSmsRecipient: config.designatedLguName,
-      escalationSmsRecipientPhone: config.designatedLguPhone,
-      escalationElapsedStr: elapsedDisplay,
-      currentHandlingAgency: 'LGU Executive Office',
-      status: 'Escalated to LGU',
-      timeline: updatedCaseRef ? (updatedCaseRef as Case).timeline : [newEvent],
-      dateLastUpdated: now
-    });
-
-    // Cross-tab broadcast
-    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-      try {
-        const bc = new BroadcastChannel('bconnect_cases_sync');
-        bc.postMessage({ type: 'UPDATE_CASE', payload: updatedCaseRef });
-        bc.close();
-      } catch (e) { }
-    }
-    try {
-      supabase.channel('cases_realtime_sync').send({
-        type: 'broadcast',
-        event: 'case_event',
-        payload: { type: 'UPDATE_CASE', data: updatedCaseRef }
-      });
-    } catch (e) { }
-
-    // 4. Show the escalation in the system's activity/audit logs
-    logActivity(
-      'EMERGENCY_ESCALATION_TO_LGU',
-      caseId,
-      `URGENT ESCALATION: Emergency Case #${caseId} (${targetCase.title}) automatically escalated to LGU after ${elapsedDisplay} without MDRRMO acknowledgment. Automated SMS delivered to ${config.designatedLguName} (${config.designatedLguPhone}). LGU intervention required.`,
-      targetCase.status,
-      'Escalated to LGU'
-    );
-
-    // 5. Notify the LGU through the dashboard as well
-    triggerNotification(
-      `🚨 URGENT: Case #${caseId} Escalated to LGU`,
-      `Emergency report at ${targetCase.specificLocation || targetCase.barangay} received no response from MDRRMO for ${elapsedDisplay}. Automated SMS dispatched to ${config.designatedLguName}. LGU intervention is required immediately.`,
-      'pending_alert',
-      caseId,
-      'LGU',
-      'urgent',
-      {
-        targetAgencyTypes: ['LGU'],
-        targetRoles: ['LGU_ADMINISTRATOR', 'LGU_OFFICER'],
-        isAccidentEmergency: true
-      }
-    );
-  };
-
-  const recordLguInterventionAction = (
-    caseId: string,
-    actionType: 'Under Review' | 'MDRRMO Mobilized' | 'Municipal Team Dispatched' | 'Resolved by LGU' | 'Dismissed',
-    directiveNotes: string
-  ) => {
-    const targetCase = (cases || []).find((c) => c.id === caseId);
-    if (!targetCase) return;
-
-    const now = new Date().toISOString();
-    const actionLabel =
-      actionType === 'MDRRMO Mobilized' ? '🚨 Executive Directive: Direct MDRRMO Immediate Mobilization' :
-        actionType === 'Municipal Team Dispatched' ? '🚒 Municipal Team Deployed & Dispatched' :
-          actionType === 'Resolved by LGU' ? '✅ Resolved by Municipal LGU Authority' :
-            actionType === 'Dismissed' ? '⚠️ Case Inquired & Dismissed' :
-              '📋 Under Formal LGU Executive Review';
-
-    const newEvent: TimelineEvent = {
-      id: `TL-LGU-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      caseId,
-      title: actionLabel,
-      description: directiveNotes || `LGU Official ${currentUser.name} (${currentUser.position}) executed action: "${actionType}".`,
-      stage: 'LGU Action',
-      actorName: currentUser.name,
-      actorRole: currentUser.position,
-      actorAgency: currentUser.agencyName,
-      timestamp: now
-    };
-
-    const newStatus = actionType === 'Resolved by LGU' ? 'Resolved' : targetCase.status;
-
-    setCases((prev) =>
-      prev.map((c) => {
-        if (c.id !== caseId) return c;
-        const updatedCase: Case = {
-          ...c,
-          status: newStatus as any,
-          lguActionTaken: actionType,
-          lguInterventionNotes: directiveNotes,
-          lguActionDate: now,
-          lguActionPersonnel: `${currentUser.name} (${currentUser.position})`,
-          timeline: [...(c.timeline || []), newEvent],
-          dateLastUpdated: now
-        };
-
-        persistCaseUpdate(caseId, {
-          status: newStatus,
-          lguActionTaken: actionType,
-          lguInterventionNotes: directiveNotes,
-          lguActionDate: now,
-          lguActionPersonnel: updatedCase.lguActionPersonnel,
-          timeline: updatedCase.timeline,
-          dateLastUpdated: now
-        });
-
-        if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-          try {
-            const bc = new BroadcastChannel('bconnect_cases_sync');
-            bc.postMessage({ type: 'UPDATE_CASE', payload: updatedCase });
-            bc.close();
-          } catch (e) { }
-        }
-        try {
-          supabase.channel('cases_realtime_sync').send({
-            type: 'broadcast',
-            event: 'case_event',
-            payload: { type: 'UPDATE_CASE', data: updatedCase }
-          });
-        } catch (e) { }
-
-        return updatedCase;
-      })
-    );
-
-    logActivity(
-      'LGU_EXECUTIVE_INTERVENTION',
-      caseId,
-      `LGU Official ${currentUser.name} issued directive "${actionType}" for Case #${caseId}. Notes: ${directiveNotes}`
-    );
-
-    // Notify MDRRMO of LGU directive
-    triggerNotification(
-      `🏛️ LGU Executive Directive: Case #${caseId}`,
-      `LGU Official ${currentUser.name} ordered: "${actionType}". Directive Notes: ${directiveNotes}`,
-      'system',
-      caseId,
-      'MDRRMO',
-      'high',
-      { targetAgencyTypes: ['MDRRMO'] }
-    );
-  };
-
   return {
     ...caseState,
     selectedCase,
@@ -1005,8 +766,6 @@ export const useCases = () => {
     logInvestigationNarrative,
     addCaseTimelineEvent,
     markIncidentAsSeenAndResponded,
-    escalateIncidentToLgu,
-    recordLguInterventionAction,
     logActivity,
     isConsolidatedCase
   };

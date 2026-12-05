@@ -26,19 +26,6 @@ const POSITION_SUGGESTIONS: Record<AgencyType, string[]> = {
     'Traffic Crash Incident Investigator',
     'Quick Response Team (QRT) Leader',
     'MDRRMO Emergency Dispatcher'
-  ],
-  LGU: [
-    'Municipal Administrator (LGU Admin)',
-    'Municipal Legal Officer',
-    'Municipal Mayor / Executive Staff',
-    'Public Order & Safety Office (POSO) Head',
-    'Municipal Social Welfare & Development Officer (MSWDO)',
-    'LGU Grievance Desk Officer'
-  ],
-  ADMIN: [
-    'Master Governance Node Administrator',
-    'System Security & Database Officer',
-    'IT Operations Coordinator'
   ]
 };
 
@@ -85,14 +72,6 @@ export const CreateAccountModal: React.FC = () => {
         setRole('MDRRMO_ADMIN');
         setBadgeOrIdNumber(`MDRRMO-ROX-${Math.floor(100 + Math.random() * 900)}`);
         break;
-      case 'LGU':
-        setRole('LGU_ADMINISTRATOR');
-        setBadgeOrIdNumber(`LGU-ROX-${Math.floor(100 + Math.random() * 900)}`);
-        break;
-      case 'ADMIN':
-        setRole('SYSTEM_ADMIN');
-        setBadgeOrIdNumber(`SYS-ADM-${Math.floor(10 + Math.random() * 90)}`);
-        break;
     }
   };
 
@@ -102,10 +81,6 @@ export const CreateAccountModal: React.FC = () => {
         return `Barangay ${barangay} Resident Citizen`;
       case 'MDRRMO':
         return 'MDRRMO Roxas Emergency & Rescue Operations';
-      case 'LGU':
-        return 'Municipal Government of Roxas (LGU Admin)';
-      case 'ADMIN':
-        return 'System Administration Master Node';
       default:
         return 'Municipal Government of Roxas';
     }
@@ -152,7 +127,7 @@ export const CreateAccountModal: React.FC = () => {
       badgeOrIdNumber: badgeOrIdNumber.trim() || `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
       email: cleanEmail,
       passcode: passcode.trim(),
-      avatarUrl: agencyType === 'MDRRMO' ? '/mdrrmo_logo.png' : agencyType === 'LGU' ? '/lgu_logo.png' : undefined,
+      avatarUrl: agencyType === 'MDRRMO' ? '/mdrrmo_logo.png' : undefined,
     };
 
     try {
@@ -227,7 +202,7 @@ export const CreateAccountModal: React.FC = () => {
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 { type: 'RESIDENT' as AgencyType, label: 'Resident Citizen', icon: UserPlus },
-                { type: 'ADMIN' as AgencyType, label: 'System Admin', icon: Building2 },
+                { type: 'MDRRMO' as AgencyType, label: 'MDRRMO Responder', icon: Building2 },
               ].map((ag) => {
                 const Icon = ag.icon;
                 const isSelected = agencyType === ag.type;
@@ -254,8 +229,8 @@ export const CreateAccountModal: React.FC = () => {
               })}
             </div>
             <div className="text-xs text-muted bg-paper-2 border border-rule rounded-lg p-2.5">
-              <span className="font-semibold text-ink">Official fixed accounts: </span>
-              <span>Ang MDRRMO (<code className="font-mono text-accent">mdrrmoroxas@gmail.com</code>) at LGU (<code className="font-mono text-accent">lguroxas@gmail.com</code>) ay permanente at fixed accounts na sa system.</span>
+              <span className="font-semibold text-ink">Official fixed account: </span>
+              <span>Ang MDRRMO (<code className="font-mono text-accent">mdrrmoroxas@gmail.com</code>) ay permanente at fixed account na sa system.</span>
             </div>
           </div>
 
@@ -350,15 +325,6 @@ export const CreateAccountModal: React.FC = () => {
                 )}
                 {agencyType === 'RESIDENT' && (
                   <option value="RESIDENT">RESIDENT (Verified Resident Citizen)</option>
-                )}
-                {agencyType === 'LGU' && (
-                  <>
-                    <option value="LGU_ADMINISTRATOR">LGU_ADMINISTRATOR (Mayor / Municipal Administrator)</option>
-                    <option value="LGU_OFFICER">LGU_OFFICER (Legal / Social / Staff)</option>
-                  </>
-                )}
-                {agencyType === 'ADMIN' && (
-                  <option value="SYSTEM_ADMIN">SYSTEM_ADMIN (Master Control Node)</option>
                 )}
               </select>
             </div>

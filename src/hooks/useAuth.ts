@@ -3,7 +3,7 @@ import { AuthContext, DEFAULT_BLANK_USER } from '../context/AuthContext';
 import { CaseContext } from '../context/CaseContext';
 import { NotificationContext } from '../context/NotificationContext';
 import { supabase } from '../utils/supabaseClient';
-import { User, AgencyType, UserRole } from '../types';
+import { User, AgencyType, UserRole, isActiveAccount } from '../types';
 
 import { SEED_USERS, SEED_CASES, SEED_AUDIT_LOGS, SEED_NOTIFICATIONS } from '../data/seedData';
 
@@ -33,7 +33,7 @@ export const useAuth = () => {
       previousValue,
       newValue,
       details: details || `User ${currentUser.name} executed ${action}`,
-      ipAddress: '192.168.1.104 (LGU-Secure-VPN)'
+      ipAddress: '192.168.1.104 (MDRRMO-Secure-VPN)'
     };
     caseState.setAuditLogs((prev) => [newLog, ...prev]);
     supabase.from('audit_logs').insert(newLog).then(({error}) => { if (error) console.error(error) });
@@ -111,11 +111,13 @@ export const useAuth = () => {
   };
 
   const login = (user: User) => {
+    if (!isActiveAccount(user)) {
+      console.warn('[Access Control] Retired account type cannot sign in:', user?.agencyType);
+      return;
+    }
     const fallbackLogo =
       user.agencyType === 'MDRRMO'
         ? '/mdrrmo_logo.png'
-        : user.agencyType === 'LGU'
-        ? '/lgu_logo.png'
         : user.avatarUrl || '/bconnect_logo_transparent.png';
 
     const userWithLogo: User = {
@@ -197,6 +199,10 @@ export const useAuth = () => {
         }
       }
 
+      if (matchedUser && !isActiveAccount(matchedUser)) {
+        return { success: false, message: 'This account type has been retired. Please sign in with a Resident or MDRRMO account.' };
+      }
+
       // 4. Try Supabase Auth sign-in if an email was resolved
       const targetEmail = matchedUser?.email?.toLowerCase() || (cleanQuery.includes('@') ? cleanQuery.toLowerCase() : '');
       if (targetEmail && cleanPasscode) {
@@ -215,6 +221,9 @@ export const useAuth = () => {
 
             const loggedUser = (profile as User) || matchedUser;
             if (loggedUser) {
+              if (!isActiveAccount(loggedUser)) {
+                return { success: false, message: 'This account type has been retired. Please sign in with a Resident or MDRRMO account.' };
+              }
               login(loggedUser);
               return { success: true };
             }
@@ -235,6 +244,9 @@ export const useAuth = () => {
           if (backendRes.ok) {
             const data = await backendRes.json();
             if (data.success && data.user) {
+              if (!isActiveAccount(data.user)) {
+                return { success: false, message: 'This account type has been retired. Please sign in with a Resident or MDRRMO account.' };
+              }
               matchedUser = data.user as User;
               // If user also provided a passcode, verify via Supabase Auth if possible
               if (matchedUser.email && cleanPasscode) {
@@ -261,8 +273,7 @@ export const useAuth = () => {
         const isMasterPass =
           cleanPasscode === '123456' ||
           cleanPasscode === 'password123' ||
-          cleanPasscode === 'mdrrmo2026' ||
-          cleanPasscode === 'lguroxas2026';
+          cleanPasscode === 'mdrrmo2026';
 
         const isExactMatch =
           (userPass && userPass === cleanPasscode) ||
@@ -313,8 +324,6 @@ export const useAuth = () => {
     const fallbackLogo =
       newUserData.agencyType === 'MDRRMO'
         ? '/mdrrmo_logo.png'
-        : newUserData.agencyType === 'LGU'
-        ? '/lgu_logo.png'
         : newUserData.avatarUrl || '/bconnect_logo_transparent.png';
 
     const tempId =
@@ -373,9 +382,9 @@ export const useAuth = () => {
       `Officer account ${newUser.name} (${newUser.position} - ${newUser.agencyType}) has been authorized in the B-CONNECT network.`,
       'system',
       undefined,
-      'ADMIN',
+      'MDRRMO',
       'normal',
-      { targetAgencyTypes: ['ADMIN', newUser.agencyType], targetRoles: ['SYSTEM_ADMIN', newUser.role] }
+      { targetAgencyTypes: ['MDRRMO', newUser.agencyType], targetRoles: ['MDRRMO_ADMIN', newUser.role] }
     );
 
     return newUser;
@@ -427,8 +436,6 @@ export const useAuth = () => {
           const fallbackLogo =
             mergedAgency === 'MDRRMO'
               ? '/mdrrmo_logo.png'
-              : mergedAgency === 'LGU'
-              ? '/lgu_logo.png'
               : undefined;
 
           resultUser = {

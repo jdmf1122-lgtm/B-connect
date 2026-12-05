@@ -559,7 +559,7 @@ export function mergeDuplicateIntoPrimary(
     stage: 'Initial Assessment',
     actorName: 'B-CONNECT Auto-Deduplication Engine',
     actorRole: 'System Automation',
-    actorAgency: 'MDRRMO & LGU Command',
+    actorAgency: 'MDRRMO Operations Command',
     timestamp: now
   };
 

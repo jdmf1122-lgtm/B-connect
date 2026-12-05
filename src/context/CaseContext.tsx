@@ -36,8 +36,6 @@ export const sanitizeCaseBarangay = (rawCase: any): Case => {
     emergencyAlarmAcknowledged: Boolean(rawCase.emergencyAlarmAcknowledged),
     emergencyFirstRespondersDispatched: Boolean(rawCase.emergencyFirstRespondersDispatched),
     isCitizenReport: rawCase.isCitizenReport !== undefined ? Boolean(rawCase.isCitizenReport) : true,
-    isEscalatedToLgu: Boolean(rawCase.isEscalatedToLgu),
-    escalationSmsDelivered: Boolean(rawCase.escalationSmsDelivered),
     barangay: b,
     incidentTime: derivedTime,
     timeline: parseArray(rawCase.timeline),

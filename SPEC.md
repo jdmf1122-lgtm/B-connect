@@ -2,8 +2,8 @@
 
 **Target System:** B-CONNECT — Municipal Incident Reporting, Dispatch & Governance System  
 **Jurisdiction:** Municipality of Roxas, Oriental Mindoro, Philippines  
-**Phase:** Phase 3 (WP-14 — Fork Reconciliation, Reporting Persistence & Dedup Safety)  
-**Previous Phase Status:** Phase 1 (WP-01–WP-08) & Phase 2 (WP-09–WP-13) COMPLETED  
+**Phase:** Phase 4 (WP-15 — LGU Account & Role Removal; Two-Tier Resident + MDRRMO Model)  
+**Previous Phase Status:** Phase 1 (WP-01–WP-08), Phase 2 (WP-09–WP-13), & Phase 3 (WP-14) COMPLETED  
 **System Contracts:** [AGENT.md](AGENT.md) · [DESIGN.md](DESIGN.md) · [supabase_schema.sql](supabase_schema.sql) · [supabase_rls_and_columns_fix.sql](supabase_rls_and_columns_fix.sql)
 
 ---
@@ -116,6 +116,38 @@ Following the integration of upstream fork changes (serverless `/api` routes, Go
      - Decide explicitly on `.gitignore` (`683db38` removed `.agents/`, `.claude/`, `skills-lock.json` — keep ignored on `main` unless intentionally tracked).
 - **Success Criteria**:
   - Clean merge with `fork/main`, `npm run lint` + `npm run build` pass, and newly submitted reports persist to DB and appear immediately in both Resident *My Reports* and MDRRMO/LGU consoles without false consolidation or polling deletion.
+
+---
+
+### WP-15: LGU Account & Role Removal (Resident + MDRRMO Streamline)
+- **Context & Trigger**: Stakeholder confirmed removing the separate LGU Admin account (`lguroxas@gmail.com`, `LGU_ADMINISTRATOR` / `LGU_OFFICER`, `agencyType: 'LGU'`) because MDRRMO is already an operating office under the LGU and having a separate LGU Admin login is redundant. The active user model simplifies to **Residents** (`RESIDENT`) and **MDRRMO** (`MDRRMO_ADMIN`, `MDRRMO_OFFICER`).
+- **Primary Files (Verified Blast Radius)**:
+  - **Auth, Seeds & Types**: `src/types.ts`, `src/data/seedData.ts`, `src/context/AuthContext.tsx`, `src/hooks/useAuth.ts`, `api/auth/login.ts`, `api/users.ts`, `server.ts`, `src/components/auth/AuthPage.tsx`, `src/components/auth/CreateAccountModal.tsx`, `src/components/auth/EditAccountModal.tsx`
+  - **Navigation & Routing**: `src/App.tsx`, `src/context/UIContext.tsx`, `src/components/common/Sidebar.tsx`, `src/components/common/Header.tsx`, `src/components/common/MobileBottomNav.tsx`
+  - **LGU Views, Reports & Notifications**: `src/components/dashboards/LguDashboard.tsx` (remove), `src/components/dashboards/TransparencyDashboard.tsx`, `src/components/dashboards/MdrrmoDashboard.tsx`, `src/components/cases/CaseDetailModal.tsx`, `src/components/cases/NewCaseModal.tsx`, `src/components/audit/AuditTrailView.tsx`, `src/components/reports/AnnualNarrativeReport.tsx`, `src/components/reports/StandardReportsView.tsx`, `src/utils/reportGenerators.ts`, `src/utils/notificationHelpers.ts`, `src/components/common/CreateNotificationModal.tsx`, `src/components/common/StatusBadge.tsx`, `src/components/common/EmergencyAccidentAlarmModal.tsx`
+  - **Auto-Escalation & Persistence**: `src/hooks/useEscalationMonitor.ts`, `src/utils/escalationService.ts`, `src/hooks/useCases.ts`, `src/components/admin/SystemAdminView.tsx`, `api/cases.ts`, `server.ts`, `supabase_schema.sql`, `supabase_rls_and_columns_fix.sql`
+- **Objectives**:
+  1. **Remove LGU Account Type & Fixed Credentials**:
+     - Remove `'LGU'` from `AgencyType`, remove `'LGU_OFFICER'` and `'LGU_ADMINISTRATOR'` from `UserRole`, and remove `LGU_MUNICIPAL` from `AGENCIES_LIST` in [src/types.ts](src/types.ts).
+     - Remove `LGU_FIXED_USER` (`lguroxas@gmail.com` / `USR-LGU-ROXAS-FIXED`) from [src/data/seedData.ts](src/data/seedData.ts), [src/context/AuthContext.tsx](src/context/AuthContext.tsx), [src/hooks/useAuth.ts](src/hooks/useAuth.ts), [api/auth/login.ts](api/auth/login.ts), [api/users.ts](api/users.ts), and [server.ts](server.ts).
+     - Remove LGU references/copy from [AuthPage.tsx](src/components/auth/AuthPage.tsx), [CreateAccountModal.tsx](src/components/auth/CreateAccountModal.tsx), [EditAccountModal.tsx](src/components/auth/EditAccountModal.tsx), and [Header.tsx](src/components/common/Header.tsx).
+  2. **Remove LGU Dashboard & Routing**:
+     - Delete [src/components/dashboards/LguDashboard.tsx](src/components/dashboards/LguDashboard.tsx) and remove all `agencyType === 'LGU'` branches from [src/App.tsx](src/App.tsx), [Sidebar.tsx](src/components/common/Sidebar.tsx), [MobileBottomNav.tsx](src/components/common/MobileBottomNav.tsx), [UIContext.tsx](src/context/UIContext.tsx), [CaseDetailModal.tsx](src/components/cases/CaseDetailModal.tsx), and [notificationHelpers.ts](src/utils/notificationHelpers.ts).
+  3. **Retire Former LGU-Only Features & `SYSTEM_ADMIN` Role** *(Confirmed Decisions)*:
+     - **Removed** `TransparencyDashboard`, `StandardReportsView`, `AuditTrailView`, and `SystemAdminView` (including their routes, sidebar links, and mobile nav items).
+     - **Removed completely** `useEscalationMonitor.ts`, `escalationService.ts`, MDRRMO-to-LGU escalation timers/callouts/badges, and `escalateIncidentToLgu` / `recordLguInterventionAction`.
+     - **Removed** `'ADMIN'` / `'SYSTEM_ADMIN'` alongside `'LGU'` from `AgencyType`, `UserRole`, `CreateAccountModal.tsx`, `EditAccountModal.tsx`, `AuthPage.tsx`, and `CreateNotificationModal.tsx`, leaving only `RESIDENT` and `MDRRMO` (`MDRRMO_ADMIN`, `MDRRMO_OFFICER`).
+  4. **Non-Destructive Database Compatibility**:
+     - Keep existing nullable LGU escalation columns in `public.cases` (`supabase_schema.sql`) to avoid destructive schema migrations on live Supabase data; stop writing LGU-specific status/agency transitions from the frontend/API (`useCases.ts`, `api/cases.ts`, `server.ts`).
+     - Enforce `isActiveAccount` (`MDRRMO` or `RESIDENT`) across `AuthContext.tsx`, `useAuth.ts`, `AuthPage.tsx`, `api/auth/login.ts`, `api/users.ts`, and `server.ts` so stale `LGU`/`ADMIN` rows in `public.users` or `localStorage` cannot authenticate or render an orphaned view.
+- **Confirmed Decisions**:
+  1. **Admin/Reporting Tabs**: Removed `Transparency & Oversight`, `Standard Governance Reports`, `Audit Trail`, and `System Admin & Setup`.
+  2. **Auto-Escalation (`useEscalationMonitor`)**: Removed MDRRMO-to-LGU auto-escalation completely.
+  3. **`SYSTEM_ADMIN` (`ADMIN`) Role**: Removed alongside `LGU` so only `RESIDENT` and `MDRRMO` exist.
+- **Success Criteria**:
+  - `lguroxas@gmail.com` and all `LGU` role/agency branches are removed; `LguDashboard.tsx` is deleted.
+  - `npm run lint` (`tsc --noEmit`) and `npm run build` pass with 0 errors.
+  - Resident → MDRRMO incident submission, dispatch, status update, and resolution flow works end-to-end without any LGU dependency or broken navigation tabs.
 
 ---
 

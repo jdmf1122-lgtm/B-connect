@@ -44,9 +44,8 @@ export function isNotificationForUser(
   if (notif.targetAgencyTypes && notif.targetAgencyTypes.length > 0) {
     const isTargeted = 
       notif.targetAgencyTypes.includes(userAgencyType) ||
-      (isMdrrmoUser && notif.targetAgencyTypes.includes('MDRRMO')) ||
-      (userAgencyType === 'ADMIN' && notif.targetAgencyTypes.includes('ADMIN'));
-    if (!isTargeted && userRole !== 'SYSTEM_ADMIN') {
+      (isMdrrmoUser && notif.targetAgencyTypes.includes('MDRRMO'));
+    if (!isTargeted) {
       return false;
     }
   }
@@ -56,13 +55,13 @@ export function isNotificationForUser(
     const targetAg = notif.targetAgency.toUpperCase();
     if (targetAg === 'RESIDENT' && userAgencyType !== 'RESIDENT') return false;
     if (targetAg === 'MDRRMO' && !isMdrrmoUser) return false;
-    if (targetAg === 'LGU' && userAgencyType !== 'LGU' && userRole !== 'SYSTEM_ADMIN') return false;
-    if (targetAg === 'ADMIN' && userAgencyType !== 'ADMIN' && userRole !== 'SYSTEM_ADMIN') return false;
+    // Legacy rows for retired LGU/ADMIN accounts reach nobody.
+    if (targetAg === 'LGU' || targetAg === 'ADMIN') return false;
   }
 
   // 5. Exclusivity check on targetRoles:
   if (notif.targetRoles && notif.targetRoles.length > 0) {
-    if (!notif.targetRoles.includes(userRole) && userRole !== 'SYSTEM_ADMIN') {
+    if (!notif.targetRoles.includes(userRole)) {
       return false;
     }
   }
@@ -136,14 +135,6 @@ export function isNotificationForUser(
       return false;
     }
 
-    // Must NEVER see LGU-only internal administrative memos
-    if (notif.targetAgencyTypes?.length === 1 && notif.targetAgencyTypes[0] === 'LGU' && !notif.isAccidentEmergency) {
-      return false;
-    }
-    if (notif.targetAgency === 'LGU' && !notif.isAccidentEmergency) {
-      return false;
-    }
-
     // Emergency accident alerts, resident reports, sirens, and dispatches are always delivered to MDRRMO
     if (
       notif.isAccidentEmergency ||
@@ -180,73 +171,6 @@ export function isNotificationForUser(
     }
 
     return false;
-  }
-
-  // ----------------------------------------------------
-  // LGU / MUNICIPAL EXECUTIVE & ADMIN FILTERING ("Municipal LGU only")
-  // ----------------------------------------------------
-  if (userAgencyType === 'LGU' || userRole === 'LGU_ADMINISTRATOR' || userRole === 'LGU_OFFICER') {
-    // Must NEVER see resident-only private advisories or individual citizen summons
-    if (notif.targetAgencyTypes?.length === 1 && notif.targetAgencyTypes[0] === 'RESIDENT') {
-      return false;
-    }
-    if (notif.targetAgency === 'RESIDENT') {
-      return false;
-    }
-
-    // Must NEVER see MDRRMO-only responder dispatches or sirens
-    if (notif.targetAgencyTypes?.length === 1 && notif.targetAgencyTypes[0] === 'MDRRMO') {
-      return false;
-    }
-    if (notif.targetAgency === 'MDRRMO') {
-      return false;
-    }
-    if (notif.isAccidentEmergency && !notif.targetAgencyTypes?.includes('LGU')) {
-      return false;
-    }
-
-    // Targeted specifically to LGU or Municipal Executive
-    if (
-      notif.targetAgencyTypes?.includes('LGU') ||
-      notif.targetAgency === 'LGU' ||
-      (notif.targetAgency && notif.targetAgency.toLowerCase().includes('lgu')) ||
-      (notif.targetAgency && notif.targetAgency.toLowerCase().includes('municipal'))
-    ) {
-      return true;
-    }
-
-    // LGU administrators also oversee administrative system alerts if targeted to ADMIN
-    if (
-      (userRole === 'LGU_ADMINISTRATOR') &&
-      (notif.targetAgencyTypes?.includes('ADMIN') || notif.targetAgency === 'ADMIN' || notif.type === 'system')
-    ) {
-      return true;
-    }
-
-    // Related case involving LGU governance, cross-barangay disputes, or inter-agency referrals
-    if (relatedCase) {
-      const cat = String(relatedCase.category || '');
-      const origAg = relatedCase.originatingAgency || '';
-      const isLguCase =
-        Boolean((relatedCase as any).isInterAgency) ||
-        cat.includes('Nuisance') ||
-        cat.includes('Boundary') ||
-        origAg.includes('LGU') ||
-        origAg.includes('Municipal');
-
-      if (isLguCase) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  // ----------------------------------------------------
-  // SYSTEM ADMIN ROLE FILTERING
-  // ----------------------------------------------------
-  if (userAgencyType === 'ADMIN' || userRole === 'SYSTEM_ADMIN') {
-    return true;
   }
 
   return false;
@@ -293,6 +217,7 @@ export function getRoleNotificationMeta(agencyType: AgencyType, barangay?: strin
         ]
       };
     case 'MDRRMO':
+    default:
       return {
         centerTitle: 'MDRRMO Emergency & Rescue Alerts',
         badgeLabel: barangay ? `MDRRMO • Sector ${barangay}` : 'MDRRMO Roxas Operations',
@@ -305,35 +230,6 @@ export function getRoleNotificationMeta(agencyType: AgencyType, barangay?: strin
           { id: 'ACCIDENTS', label: 'Vehicular Crashes' },
           { id: 'DISPATCH', label: 'Ambulance Trips' },
           { id: 'REFERRALS', label: 'Inter-Agency' }
-        ]
-      };
-    case 'LGU':
-      return {
-        centerTitle: 'LGU Municipal Administrator & Executive Feed',
-        badgeLabel: 'Municipal Government of Roxas',
-        subHeader: 'Cross-barangay dispute referrals, directives, and municipal permits',
-        themeColor: 'bg-emerald-700 text-white',
-        borderBadge: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-        emptyMessage: 'No pending municipal action items or administrative directives.',
-        quickFilters: [
-          { id: 'ALL', label: 'All LGU Alerts' },
-          { id: 'REFERRALS', label: 'Referrals' },
-          { id: 'DIRECTIVES', label: 'Directives & Oversight' }
-        ]
-      };
-    case 'ADMIN':
-    default:
-      return {
-        centerTitle: 'System Administration & Security Ledger',
-        badgeLabel: 'B-CONNECT Network Admin Node',
-        subHeader: 'Officer account registrations, system audits, and database events',
-        themeColor: 'bg-slate-900 text-white',
-        borderBadge: 'border-slate-300 bg-slate-100 text-slate-900',
-        emptyMessage: 'No system security anomalies or pending administrative approvals.',
-        quickFilters: [
-          { id: 'ALL', label: 'All Network Alerts' },
-          { id: 'ACCOUNTS', label: 'Account Registrations' },
-          { id: 'SYSTEM', label: 'System Audits' }
         ]
       };
   }

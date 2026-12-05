@@ -99,7 +99,6 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
 
   const isResident = currentUser.agencyType === 'RESIDENT' || currentUser.role === 'RESIDENT';
   const isMdrrmo = currentUser.agencyType === 'MDRRMO';
-  const isLgu = currentUser.agencyType === 'LGU';
   const roleMeta = getRoleNotificationMeta(currentUser.agencyType, currentUser.barangay);
 
   const displayedNotifs = (userNotifications || []).filter((n) => {
@@ -126,21 +125,12 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             ? 'MDRRMO operations hub & emergency dispatch'
             : 'MDRRMO incident response & triage';
         }
-        if (currentUser.agencyType === 'LGU') {
-          return currentUser.role === 'LGU_ADMINISTRATOR'
-            ? 'LGU executive administration dashboard'
-            : 'LGU departmental action & grievance desk';
-        }
         return 'System dashboard';
       case 'cases':
         if (currentUser.agencyType === 'MDRRMO') return 'Emergency incident queue & dispatch';
         return 'Incident & complaint ledger';
       case 'incident_graph': return 'MDRRMO resident incident reports graph';
-      case 'transparency': return 'Inter-agency transparency & oversight';
       case 'annual_narrative': return 'Case narrative & governance report';
-      case 'standard_reports': return 'Standard operational & KP reports';
-      case 'audit_trail': return 'System audit trail & integrity logs';
-      case 'admin': return 'System administration & master config';
       default: return 'B-CONNECT management system';
     }
   };
@@ -175,14 +165,6 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             <img
               src="/mdrrmo_logo.png"
               alt="MDRRMO"
-              className="w-7 h-7 sm:w-8 sm:h-8 object-contain rounded-full border border-rule bg-paper"
-            />
-          </div>
-        ) : currentUser.agencyType === 'LGU' ? (
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <img
-              src="/lgu_logo.png"
-              alt="LGU Roxas"
               className="w-7 h-7 sm:w-8 sm:h-8 object-contain rounded-full border border-rule bg-paper"
             />
           </div>
@@ -494,9 +476,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                 src={
                   currentUser.agencyType === 'MDRRMO'
                     ? '/mdrrmo_logo.png'
-                    : currentUser.agencyType === 'LGU'
-                      ? '/lgu_logo.png'
-                      : '/bconnect_logo_transparent.png'
+                    : '/bconnect_logo_transparent.png'
                 }
                 alt={currentUser.agencyType}
                 className="w-full h-full object-contain"
@@ -528,7 +508,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                 id="role-switcher-dropdown"
                 className="fixed inset-x-3 top-14 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-[370px] max-w-[calc(100vw-1.5rem)] mx-auto sm:mx-0 bg-[#04140c] text-white rounded-2xl shadow-card border border-emerald-900/60 z-50 overflow-hidden flex flex-col max-h-[calc(100dvh-9rem)] sm:max-h-[38rem] animate-in fade-in duration-150"
               >
-                {/* UNIFIED PROFILE & SETTINGS VIEW (Resident, MDRRMO, LGU, Admin) */}
+                {/* UNIFIED PROFILE & SETTINGS VIEW (Resident, MDRRMO) */}
                 <div className="bg-gradient-to-br from-[#063b22] via-[#094d2d] to-[#042917] text-white p-4 flex-shrink-0 space-y-3.5">
                   <div className="flex items-center gap-3">
                     <button
@@ -844,7 +824,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                       </p>
                       <div className="p-2.5 bg-[#04140c] rounded-lg border border-emerald-900/60 space-y-1 text-[11px] text-emerald-100/85">
                         <div><strong>Municipality:</strong> Roxas, Oriental Mindoro</div>
-                        <div><strong>Connected Agencies:</strong> 20 Barangays, MDRRMO Roxas, LGU Executive Office</div>
+                        <div><strong>Connected Agencies:</strong> 20 Barangays, MDRRMO Roxas</div>
                         <div><strong>Version:</strong> 4.2.0-STABLE</div>
                       </div>
                     </div>
@@ -855,7 +835,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                     <div className="bg-[#081a11] border border-emerald-900/60 rounded-xl p-4 space-y-2.5 text-xs leading-relaxed">
                       <div className="font-bold text-white text-sm">Scope &amp; Limitations</div>
                       <p className="text-emerald-100/75">
-                        Covers real-time citizen incident and vehicular accident reporting across all 20 Barangays of Roxas, Oriental Mindoro, with direct dispatch transmission to MDRRMO and automated statutory escalation to the LGU.
+                        Covers real-time citizen incident and vehicular accident reporting across all 20 Barangays of Roxas, Oriental Mindoro, with direct dispatch transmission to MDRRMO.
                       </p>
                       <ul className="list-disc pl-4 text-emerald-100/75 space-y-1 text-[11px]">
                         <li>Supports photo evidence uploads and real-time case status tracking.</li>
@@ -883,7 +863,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                     <div className="bg-[#081a11] border border-emerald-900/60 rounded-xl p-4 space-y-2.5 text-xs leading-relaxed">
                       <div className="font-bold text-white text-sm">Privacy Policy (RA 10173)</div>
                       <p className="text-emerald-100/75">
-                        B-CONNECT strictly complies with Republic Act No. 10173 (Data Privacy Act of 2012). Your personal profile and submitted reports are isolated to your account and accessible only to authorized MDRRMO and LGU responders handling your case.
+                        B-CONNECT strictly complies with Republic Act No. 10173 (Data Privacy Act of 2012). Your personal profile and submitted reports are isolated to your account and accessible only to authorized MDRRMO responders handling your case.
                       </p>
                     </div>
                   )}
@@ -893,7 +873,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                     <div className="bg-[#081a11] border border-emerald-900/60 rounded-xl p-4 space-y-3 text-xs">
                       <div className="font-bold text-white text-sm">Suggestions &amp; Requests</div>
                       <p className="text-emerald-100/70 text-[11px]">
-                        Have feedback or a service request for the B-CONNECT team or LGU Roxas? Send it below:
+                        Have feedback or a service request for the B-CONNECT team or MDRRMO Roxas? Send it below:
                       </p>
                       {suggestionSubmitted ? (
                         <div className="p-3 bg-emerald-500/15 border border-emerald-400/30 rounded-lg text-white space-y-2">
@@ -915,9 +895,9 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                               suggestionText.trim(),
                               'system',
                               undefined,
-                              'ADMIN',
+                              'MDRRMO',
                               'normal',
-                              { targetAgencyTypes: ['ADMIN', 'LGU'] }
+                              { targetAgencyTypes: ['MDRRMO'] }
                             );
                             setSuggestionText('');
                             setSuggestionSubmitted(true);

@@ -6,7 +6,6 @@ import {
   Menu,
   Clock,
   BookOpenCheck,
-  Eye,
   Share2,
   LogOut
 } from 'lucide-react';
@@ -25,8 +24,6 @@ export const MobileBottomNav: React.FC = () => {
   if (!currentUser) return null;
 
   const isResident = currentUser?.agencyType === 'RESIDENT' || currentUser?.role === 'RESIDENT';
-  const isLgu = currentUser?.agencyType === 'LGU';
-  const isAdmin = currentUser?.agencyType === 'ADMIN';
   const isMdrrmo = currentUser?.agencyType === 'MDRRMO';
 
   if (isResident) {
@@ -95,114 +92,6 @@ export const MobileBottomNav: React.FC = () => {
             <Clock className="w-5 h-5" />
           </div>
           <span className="text-xs mt-0.5 leading-tight">My reports</span>
-        </button>
-      </nav>
-    );
-  }
-
-  // LGU Executive / Municipal Administration / System Admin View (Dashboard, Transparency, Narrative, Menu)
-  if (isLgu || isAdmin) {
-    return (
-      <nav
-        id="bconnect-mobile-bottom-nav"
-        aria-label="Mobile Bottom Navigation - LGU"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-paper border-t border-rule px-3 py-1 flex items-center justify-around select-none transition-colors"
-        style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom, 0px))' }}
-      >
-        {/* 1. Executive Dashboard */}
-        <button
-          id="mobile-nav-dashboard"
-          type="button"
-          onClick={() => {
-            setActiveTab('dashboard');
-            setIsMobileMenuOpen(false);
-          }}
-          className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-focus active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed ${
-            activeTab === 'dashboard'
-              ? 'text-accent font-semibold'
-              : 'text-muted hover:text-ink'
-          }`}
-        >
-          <div
-            className={`p-1 rounded-md transition-colors ${
-              activeTab === 'dashboard' ? 'bg-paper-2 text-accent' : ''
-            }`}
-          >
-            <LayoutDashboard className="w-5 h-5" />
-          </div>
-          <span className="text-xs mt-0.5 leading-tight">Dashboard</span>
-        </button>
-
-        {/* 2. Transparency & Oversight */}
-        <button
-          id="mobile-nav-transparency"
-          type="button"
-          onClick={() => {
-            setActiveTab('transparency');
-            setIsMobileMenuOpen(false);
-          }}
-          className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-focus active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed ${
-            activeTab === 'transparency'
-              ? 'text-accent font-semibold'
-              : 'text-muted hover:text-ink'
-          }`}
-        >
-          <div
-            className={`p-1 rounded-md transition-colors ${
-              activeTab === 'transparency' ? 'bg-paper-2 text-accent' : ''
-            }`}
-          >
-            <Eye className="w-5 h-5" />
-          </div>
-          <span className="text-xs mt-0.5 leading-tight">Transparency</span>
-        </button>
-
-        {/* 3. Case Narrative & Outcomes */}
-        <button
-          id="mobile-nav-narrative"
-          type="button"
-          onClick={() => {
-            setActiveTab('annual_narrative');
-            setIsMobileMenuOpen(false);
-          }}
-          className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-focus active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed ${
-            activeTab === 'annual_narrative'
-              ? 'text-accent font-semibold'
-              : 'text-muted hover:text-ink'
-          }`}
-        >
-          <div
-            className={`p-1 rounded-md transition-colors ${
-              activeTab === 'annual_narrative' ? 'bg-paper-2 text-accent' : ''
-            }`}
-          >
-            <BookOpenCheck className="w-5 h-5" />
-          </div>
-          <span className="text-xs mt-0.5 leading-tight">Narrative</span>
-        </button>
-
-        {/* 4. Menu Drawer Toggle */}
-        <button
-          id="mobile-nav-drawer-toggle"
-          type="button"
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          aria-label={isMobileMenuOpen ? 'Close navigation drawer' : 'Open navigation drawer'}
-          aria-expanded={isMobileMenuOpen}
-          aria-controls="bconnect-sidebar-mobile"
-          className={`flex flex-col items-center justify-center flex-1 py-1 min-h-[44px] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-focus active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed ${
-            isMobileMenuOpen
-              ? 'text-accent font-semibold'
-              : 'text-muted hover:text-ink'
-          }`}
-        >
-          <div
-            className={`p-1 rounded-md transition-colors ${
-              isMobileMenuOpen ? 'bg-paper-2 text-accent' : ''
-            }`}
-          >
-            <Menu className="w-5 h-5" />
-          </div>
-          <span className="text-xs mt-0.5 leading-tight">Menu</span>
         </button>
       </nav>
     );

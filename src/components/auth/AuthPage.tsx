@@ -18,7 +18,7 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { useUI } from '../../hooks/useUI';
 import { supabase } from '../../utils/supabaseClient';
-import { AgencyType, ROXAS_BARANGAYS, User as UserType } from '../../types';
+import { AgencyType, ROXAS_BARANGAYS, User as UserType, isActiveAccount } from '../../types';
 
 const GoogleLogoIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
@@ -55,19 +55,6 @@ export const POSITION_SUGGESTIONS: Record<AgencyType, string[]> = {
     'Traffic Crash Incident Investigator',
     'Quick Response Team (QRT) Leader',
     'MDRRMO Emergency Dispatcher'
-  ],
-  LGU: [
-    'Municipal Administrator (LGU Admin)',
-    'Municipal Legal Officer',
-    'Municipal Mayor / Executive Staff',
-    'Public Order & Safety Office (POSO) Head',
-    'Municipal Social Welfare & Development Officer (MSWDO)',
-    'LGU Grievance Desk Officer'
-  ],
-  ADMIN: [
-    'Master Governance Node Administrator',
-    'System Security & Database Officer',
-    'IT Operations Coordinator'
   ]
 };
 
@@ -253,6 +240,11 @@ export const AuthPage: React.FC = () => {
         (u) => (u.email || '').toLowerCase() === cleanMail
       );
       if (existingUser) {
+        if (!isActiveAccount(existingUser)) {
+          setGoogleError('This account type has been retired. Please sign in with a Resident or MDRRMO account.');
+          setIsGoogleSubmitting(false);
+          return;
+        }
         login(existingUser);
         setShowGoogleModal(false);
         setIsGoogleSubmitting(false);
@@ -371,7 +363,7 @@ export const AuthPage: React.FC = () => {
                 Coverage: Bagumbayan, Cantil, Dangay, Happy Valley, Libertad, Mabuhay, Marfcoc, Odiong, Paclasan, San Aquilino, San Isidro, San Jose, San Mariano, San Mateo, San Rafael, San Vicente, Santo Niño, Victoria, Villa Hermosa, Little Tanauan.
               </p>
               <p>
-                Compliance: Automatic escalation monitoring compliant with DILG governance protocols.
+                Compliance: Incident dispatch and tracking aligned with municipal emergency protocols.
               </p>
             </div>
           </section>
@@ -824,7 +816,7 @@ export const AuthPage: React.FC = () => {
             </p>
             <div className="mt-3 p-3 bg-paper rounded-md text-xs text-ink-2 border border-rule">
               <span className="font-semibold text-ink">Assistance Desk:</span>{' '}
-              <span>Contact the Municipal Administrator’s Office or MDRRMO Dispatch Desk for emergency credential verification.</span>
+              <span>Contact the MDRRMO Dispatch Desk for emergency credential verification.</span>
             </div>
             <button
               type="button"

@@ -74,9 +74,7 @@ export const NewCaseModal: React.FC = () => {
   const [witnessName, setWitnessName] = useState('');
 
   // Routing
-  const [routingType, setRoutingType] = useState<'MDRRMO' | 'LGU'>('MDRRMO');
-
-  if (!isNewCaseModalOpen || currentUser?.agencyType === 'LGU' || currentUser?.agencyType === 'MDRRMO') return null;
+  if (!isNewCaseModalOpen || currentUser?.agencyType === 'MDRRMO') return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,8 +149,6 @@ export const NewCaseModal: React.FC = () => {
       });
     }
 
-    const isReferredToLgu = routingType === 'LGU';
-    const isRemainedAtBarangay = routingType === 'MDRRMO';
     const initialStatus: CaseStatus = 'Unresolved';
 
     createCase({
@@ -186,9 +182,7 @@ export const NewCaseModal: React.FC = () => {
       officialInvolvedName: isRespondentOfficial ? v2DriverName.trim() : undefined,
       officialInvolvedPosition: isRespondentOfficial ? officialPosition : undefined,
       officialInvolvedAgency: isRespondentOfficial ? officialAgency : undefined,
-      officialInvolvedType: isRespondentOfficial ? 'Local Government Personnel' : undefined,
-      isRemainedAtBarangay,
-      isReferredToLgu
+      officialInvolvedType: isRespondentOfficial ? 'Local Government Personnel' : undefined
     });
 
     setIsNewCaseModalOpen(false);
@@ -735,34 +729,10 @@ export const NewCaseModal: React.FC = () => {
 
             <div>
               <label className="text-xs font-semibold text-ink block mb-1">
-                Initial action routing and agency jurisdiction <span className="text-error">*</span>
+                Initial action routing and agency jurisdiction
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <label className={`p-2.5 rounded-lg border cursor-pointer flex items-center space-x-2 text-xs transition-colors ${
-                  routingType === 'MDRRMO' ? 'bg-paper border-accent font-semibold text-ink shadow-2xs' : 'bg-paper-2 border-rule text-muted'
-                }`}>
-                  <input
-                    type="radio"
-                    name="routing"
-                    checked={routingType === 'MDRRMO'}
-                    onChange={() => setRoutingType('MDRRMO')}
-                    className="text-accent focus-visible:ring-2 focus-visible:ring-focus"
-                  />
-                  <span>MDRRMO emergency desk (Rescue operations)</span>
-                </label>
-
-                <label className={`p-2.5 rounded-lg border cursor-pointer flex items-center space-x-2 text-xs transition-colors ${
-                  routingType === 'LGU' ? 'bg-paper border-accent font-semibold text-ink shadow-2xs' : 'bg-paper-2 border-rule text-muted'
-                }`}>
-                  <input
-                    type="radio"
-                    name="routing"
-                    checked={routingType === 'LGU'}
-                    onChange={() => setRoutingType('LGU')}
-                    className="text-accent focus-visible:ring-2 focus-visible:ring-focus"
-                  />
-                  <span>LGU traffic and transport division</span>
-                </label>
+              <div className="p-2.5 rounded-lg border bg-paper border-accent font-semibold text-ink shadow-2xs text-xs">
+                MDRRMO emergency desk (Rescue operations)
               </div>
             </div>
           </div>

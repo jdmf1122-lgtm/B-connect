@@ -57,8 +57,8 @@ export const AnnualNarrativeReport: React.FC = () => {
         <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 z-10">
           <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-paper-2 border border-rule p-1.5 shrink-0 flex items-center justify-center">
             <img
-              src={isMdrrmo ? '/mdrrmo_logo.png' : '/lgu_logo.png'}
-              alt={isMdrrmo ? 'MDRRMO Roxas official seal' : 'Municipal Government of Roxas official seal'}
+              src="/mdrrmo_logo.png"
+              alt="MDRRMO Roxas official seal"
               className="w-full h-full object-contain rounded-lg"
             />
           </div>
@@ -230,7 +230,7 @@ export const AnnualNarrativeReport: React.FC = () => {
           <div className="space-y-4">
             <div className="font-medium text-muted">Reviewed and monitored by:</div>
             <div>
-              <div className="font-bold text-sm text-ink">LGU Municipal Administrator</div>
+              <div className="font-bold text-sm text-ink">MDRRMO Operations Head</div>
               <div className="text-xs text-muted">Municipality of Roxas, Oriental Mindoro</div>
             </div>
           </div>

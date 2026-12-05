@@ -6,9 +6,6 @@ import { AuthPage } from './components/auth/AuthPage';
 import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
 import { MdrrmoDashboard } from './components/dashboards/MdrrmoDashboard';
-import { LguDashboard } from './components/dashboards/LguDashboard';
-
-import { TransparencyDashboard } from './components/dashboards/TransparencyDashboard';
 import { CaseList } from './components/cases/CaseList';
 import { CaseDetailModal } from './components/cases/CaseDetailModal';
 import { NewCaseModal } from './components/cases/NewCaseModal';
@@ -16,13 +13,9 @@ import { CreateAccountModal } from './components/auth/CreateAccountModal';
 import { EditAccountModal } from './components/auth/EditAccountModal';
 import { GraphNetworkView } from './components/graph/GraphNetworkView';
 import { AnnualNarrativeReport } from './components/reports/AnnualNarrativeReport';
-import { StandardReportsView } from './components/reports/StandardReportsView';
-import { AuditTrailView } from './components/audit/AuditTrailView';
-import { SystemAdminView } from './components/admin/SystemAdminView';
 import { ResidentPortalView } from './components/resident/ResidentPortalView';
 import { EmergencyAccidentAlarmModal } from './components/common/EmergencyAccidentAlarmModal';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
-import { useEscalationMonitor } from './hooks/useEscalationMonitor';
 
 const AppContent: React.FC = () => {
   const { isAuthenticated, currentUser } = useAuth();
@@ -32,9 +25,6 @@ const AppContent: React.FC = () => {
     setIsEditAccountModalOpen,
     userToEdit
   } = useUI();
-
-  // Active MDRRMO to LGU auto-escalation daemon
-  useEscalationMonitor();
 
   // If user is not authenticated or currentUser is missing, show Auth (Login & Create Account) Portal
   if (!isAuthenticated || !currentUser) {
@@ -61,7 +51,7 @@ const AppContent: React.FC = () => {
       case 'resident_portal':
         return <ResidentPortalView key="overview" initialTab="overview" />;
       case 'submit_report':
-        return currentUser?.agencyType === 'LGU' ? <LguDashboard /> : (currentUser?.agencyType === 'MDRRMO' ? <MdrrmoDashboard /> : <SystemAdminView />);
+        return <MdrrmoDashboard />;
       case 'my_reports':
         return <ResidentPortalView key="my_reports" initialTab="my_reports" />;
 
@@ -69,43 +59,25 @@ const AppContent: React.FC = () => {
         switch (currentUser?.agencyType) {
           case 'MDRRMO':
             return <MdrrmoDashboard />;
-          case 'LGU':
-            return <LguDashboard />;
-
-          case 'ADMIN':
-            return <SystemAdminView />;
           case 'RESIDENT':
             return <ResidentPortalView initialTab="overview" />;
           default:
             return <MdrrmoDashboard />;
         }
       case 'cases':
-        return currentUser?.agencyType === 'LGU' ? <LguDashboard /> : <CaseList />;
+        return <CaseList />;
       case 'incident_graph':
         return currentUser?.agencyType === 'MDRRMO'
           ? <GraphNetworkView />
-          : currentUser?.agencyType === 'LGU'
-            ? <LguDashboard />
-            : currentUser?.agencyType === 'ADMIN'
-              ? <SystemAdminView />
-              : <ResidentPortalView initialTab="overview" />;
-      case 'transparency':
-        return <TransparencyDashboard />;
+          : <ResidentPortalView initialTab="overview" />;
       case 'annual_narrative':
         return <AnnualNarrativeReport />;
-      case 'standard_reports':
-        return <StandardReportsView />;
-      case 'audit_trail':
-        return <AuditTrailView />;
-      case 'admin':
-        return <SystemAdminView />;
       default:
-        return currentUser?.agencyType === 'LGU' ? <LguDashboard /> : <CaseList />;
+        return <CaseList />;
     }
   };
 
   const isMdrrmo = currentUser?.agencyType === 'MDRRMO';
-  const isLgu = currentUser?.agencyType === 'LGU';
 
   return (
     <div className="h-[100dvh] min-h-[100dvh] w-full flex flex-col font-sans text-ink overflow-hidden antialiased bg-paper">
@@ -140,7 +112,7 @@ const AppContent: React.FC = () => {
               </span>
               <div
                 className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                  isMdrrmo ? 'bg-warning' : isLgu ? 'bg-accent' : 'bg-success'
+                  isMdrrmo ? 'bg-warning' : 'bg-success'
                 }`}
               />
               <span className="font-semibold text-ink">
@@ -155,7 +127,7 @@ const AppContent: React.FC = () => {
       <MobileBottomNav />
 
       <CaseDetailModal />
-      {currentUser?.agencyType !== 'LGU' && currentUser?.agencyType !== 'MDRRMO' && <NewCaseModal />}
+      {currentUser?.agencyType !== 'MDRRMO' && <NewCaseModal />}
       <CreateAccountModal />
       <EditAccountModal
         isOpen={isEditAccountModalOpen}

@@ -39,7 +39,7 @@ export const CreateNotificationModal: React.FC<CreateNotificationModalProps> = (
     if (!title.trim() || !message.trim()) return;
 
     const targetAgencyTypes: AgencyType[] = targetAgencyType === 'ALL' 
-      ? ['RESIDENT', 'MDRRMO', 'LGU', 'ADMIN'] 
+      ? ['RESIDENT', 'MDRRMO'] 
       : [targetAgencyType];
 
     const targetRoles: UserRole[] | undefined = targetAgencyType === 'RESIDENT' 
@@ -118,11 +118,10 @@ export const CreateNotificationModal: React.FC<CreateNotificationModalProps> = (
               <label className="block text-xs font-semibold text-ink mb-1.5">
                 Target role audience
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {[
                   { id: 'RESIDENT', label: 'Residents only', desc: 'Citizens of Roxas' },
                   { id: 'MDRRMO', label: 'MDRRMO rescue', desc: 'Emergency operations' },
-                  { id: 'LGU', label: 'LGU municipal', desc: 'Mayor & executive' },
                   { id: 'ALL', label: 'All agencies', desc: 'Broadcast network' }
                 ].map((item) => (
                   <button

@@ -34,19 +34,6 @@ const POSITION_SUGGESTIONS: Record<AgencyType, string[]> = {
     'Traffic Crash Incident Investigator',
     'Quick Response Team (QRT) Leader',
     'MDRRMO Emergency Dispatcher'
-  ],
-  LGU: [
-    'Municipal Administrator (LGU Admin)',
-    'Municipal Legal Officer',
-    'Municipal Mayor / Executive Staff',
-    'Public Order & Safety Office (POSO) Head',
-    'Municipal Social Welfare & Development Officer (MSWDO)',
-    'LGU Grievance Desk Officer'
-  ],
-  ADMIN: [
-    'Lead Systems & Security Administrator',
-    'Municipal Database Administrator',
-    'Network Operations Specialist'
   ]
 };
 
@@ -120,10 +107,6 @@ export const EditAccountModal: React.FC<EditAccountModalProps> = ({
     let resolvedAgencyName = targetUser.agencyName;
     if (agencyType === 'MDRRMO') {
       resolvedAgencyName = 'MDRRMO Roxas Emergency & Rescue Operations';
-    } else if (agencyType === 'LGU') {
-      resolvedAgencyName = 'Municipal Government of Roxas (LGU Admin)';
-    } else if (agencyType === 'ADMIN') {
-      resolvedAgencyName = 'B-CONNECT Municipal IT & Operations';
     }
 
     const updated = updateUser(targetUser.id, {
@@ -136,7 +119,7 @@ export const EditAccountModal: React.FC<EditAccountModalProps> = ({
       badgeOrIdNumber: badgeOrIdNumber.trim() || undefined,
       role,
       passcode: passcode.trim() || targetUser.passcode || '',
-      avatarUrl: agencyType === 'MDRRMO' ? '/mdrrmo_logo.png' : agencyType === 'LGU' ? '/lgu_logo.png' : targetUser.avatarUrl
+      avatarUrl: agencyType === 'MDRRMO' ? '/mdrrmo_logo.png' : targetUser.avatarUrl
     });
 
     if (updated) {
@@ -162,8 +145,6 @@ export const EditAccountModal: React.FC<EditAccountModalProps> = ({
             <div className="w-10 h-10 rounded-lg bg-paper border border-rule flex items-center justify-center text-accent shadow-xs flex-shrink-0 overflow-hidden">
               {agencyType === 'MDRRMO' ? (
                 <img src="/mdrrmo_logo.png" alt="MDRRMO" className="w-full h-full object-contain p-0.5" />
-              ) : agencyType === 'LGU' ? (
-                <img src="/lgu_logo.png" alt="LGU" className="w-full h-full object-contain p-0.5" />
               ) : (
                 <UserCheck className="w-5 h-5" />
               )}

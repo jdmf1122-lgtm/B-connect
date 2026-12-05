@@ -1,12 +1,13 @@
-export type AgencyType = 'MDRRMO' | 'LGU' | 'ADMIN' | 'RESIDENT';
+export type AgencyType = 'MDRRMO' | 'RESIDENT';
+
+// Legacy LGU/ADMIN rows may linger in public.users or localStorage; they must not sign in.
+export const isActiveAccount = (u?: { agencyType?: string } | null): boolean =>
+  u?.agencyType === 'MDRRMO' || u?.agencyType === 'RESIDENT';
 
 export type UserRole =
   | 'RESIDENT'
   | 'MDRRMO_ADMIN'
-  | 'MDRRMO_OFFICER'
-  | 'LGU_OFFICER'
-  | 'LGU_ADMINISTRATOR'
-  | 'SYSTEM_ADMIN';
+  | 'MDRRMO_OFFICER';
 
 export interface IncidentPhoto {
   id: string;
@@ -117,7 +118,6 @@ export interface TimelineEvent {
   | 'Report Filed'
   | 'Initial Assessment'
   | 'Barangay Action / Lupon'
-  | 'LGU Action'
   | 'Status Update'
   | 'Resolution'
   | 'Case Closure';
@@ -211,21 +211,6 @@ export interface Case {
   isDeduplicated?: boolean;
   duplicateMergedCount?: number;
   mergedReportIds?: string[];
-
-
-  // MDRRMO to LGU Automatic Escalation Tracking
-  isEscalatedToLgu?: boolean;
-  escalatedAt?: string;
-  escalationReason?: string;
-  escalationSmsDelivered?: boolean;
-  escalationSmsBody?: string;
-  escalationSmsRecipient?: string;
-  escalationSmsRecipientPhone?: string;
-  escalationElapsedStr?: string;
-  lguActionTaken?: 'Under Review' | 'MDRRMO Mobilized' | 'Municipal Team Dispatched' | 'Resolved by LGU' | 'Dismissed';
-  lguInterventionNotes?: string;
-  lguActionDate?: string;
-  lguActionPersonnel?: string;
 }
 
 export interface AuditLog {
@@ -396,12 +381,5 @@ export const AGENCIES_LIST = [
     type: 'RESIDENT',
     description: 'Direct citizen incident filing, accident hazard alarms, hearing schedule notices, and status tracking.',
     jurisdictionScope: 'Verified Roxas Residents (Barangay Restricted)'
-  },
-  {
-    id: 'LGU_MUNICIPAL',
-    name: 'Municipal Government of Roxas (LGU Executive & Administration)',
-    type: 'LGU',
-    description: 'Municipal administration, ordinance enforcement, Katarungang Pambarangay oversight, MENRO, MSWDO, and cross-barangay governance.',
-    jurisdictionScope: 'Municipal Administration & Oversight (All 20 Barangays)'
   }
 ] as const;
