@@ -582,7 +582,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
 
                     <div className="flex items-center gap-3.5">
                       <div className="relative flex-shrink-0">
-                        {currentUser.avatarUrl && currentUser.avatarUrl.startsWith('http') ? (
+                        {currentUser.avatarUrl && (currentUser.avatarUrl.startsWith('http') || !isResident) ? (
                           <img
                             src={currentUser.avatarUrl}
                             alt={currentUser.name}
@@ -614,18 +614,15 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                         <div className="text-xs text-emerald-100/85 truncate mt-0.5">
                           {currentUser.email}
                         </div>
+                        {currentUser.position && (
+                          <div className="text-[11px] text-emerald-100/70 truncate mt-0.5">
+                            {currentUser.position}
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    <div className="mt-3.5 flex items-center justify-between text-[11px] text-emerald-100/90">
-                      <span>
-                        Joined{' '}
-                        {new Date().toLocaleDateString('en-US', {
-                          month: 'long',
-                          day: 'numeric',
-                          year: 'numeric'
-                        })}
-                      </span>
+                    <div className="mt-3.5 flex items-center justify-end text-[11px] text-emerald-100/90">
                       <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-white bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-400/25">
                         <MapPin className="w-3 h-3 text-emerald-300" />
                         <span>
@@ -783,7 +780,8 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                         </button>
                       </div>
 
-                      {/* Danger Zone: Delete Account */}
+                      {/* Danger Zone: Delete Account (residents only, same rule as EditAccountModal) */}
+                      {isResident && (
                       <div className="bg-[#081a11] border border-red-500/40 rounded-xl p-4 space-y-3">
                         <div className="flex items-start gap-2.5">
                           <Trash2 className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
@@ -833,6 +831,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                           </div>
                         )}
                       </div>
+                      )}
                     </div>
                   )}
 
